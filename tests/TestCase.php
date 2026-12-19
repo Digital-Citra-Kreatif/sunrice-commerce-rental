@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Socialite\SocialiteServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 use Spatie\Honeypot\HoneypotServiceProvider;
-use Spatie\OneTimePasswords\OneTimePasswordsServiceProvider;
+use Sunrice\Account\AccountServiceProvider;
 use Sunrice\Admin\AdminServiceProvider;
 use Sunrice\Cms\CmsServiceProvider;
 use Sunrice\Commerce\CommerceServiceProvider;
@@ -27,8 +27,8 @@ class TestCase extends Orchestra
             AdminServiceProvider::class,
             CmsServiceProvider::class,
             HoneypotServiceProvider::class,
-            OneTimePasswordsServiceProvider::class,
             SocialiteServiceProvider::class,
+            AccountServiceProvider::class,
             CommerceServiceProvider::class,
             MultiLocationsServiceProvider::class,
             RentalServiceProvider::class,
@@ -48,7 +48,7 @@ class TestCase extends Orchestra
     }
 
     /**
-     * The workbench's migrations (users, permissions, one-time passwords) run
+     * The workbench's migrations (users and permissions) run
      * with the packages' once, by RefreshDatabase. Not loadMigrationsFrom():
      * it rolls them back after every test, and on MySQL that DDL commits the
      * test's transaction, so its rows leak into the next test.
