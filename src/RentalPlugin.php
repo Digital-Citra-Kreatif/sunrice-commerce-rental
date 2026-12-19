@@ -20,7 +20,7 @@ use Sunrice\CommerceRental\Http\Admin\CalendarController;
  * The rental screens, added after the store and its locations in the app's
  * panel provider:
  *
- *     $panel->plugin(CmsPlugin::make())->plugin(CommercePlugin::make())
+ *     $panel->plugin(CmsPlugin::make())->plugin(AccountPlugin::make())->plugin(CommercePlugin::make())
  *         ->plugin(MultiLocationsPlugin::make())->plugin(RentalPlugin::make());
  *
  * Rentals → Bookings, Units and Blocked dates (permissions rental.bookings.*,

@@ -27,7 +27,8 @@ it('books a free unit when the order is placed', function () {
     $order = placeRental(rentalCart($variant, period(5, days: 3)));
 
     $booking = Booking::query()->sole();
-    expect($booking->order_id)->toBe($order->id)
+    expect($order->user_id)->not->toBeNull()->toBe(auth('account')->id())
+        ->and($booking->order_id)->toBe($order->id)
         ->and($booking->order_item_id)->toBe($order->items()->value('id'))
         ->and($booking->unit->code)->toBe('JKT-GM-0001')
         ->and($booking->starts_on->toDateString())->toBe(now()->addDays(5)->toDateString())

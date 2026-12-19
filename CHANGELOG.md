@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Require Commerce `^0.6.149` and Multi-Locations `^0.2`. Upgrade the three packages
+  together and register Account before Commerce, then Multi-Locations and Rental.
+  Checkouts use the signed-in shopper’s account.
+
 ## 0.1.0 (2026-11-21)
 
 Needs Sunrice Commerce 0.4 (`sunrice/commerce` `^0.4`) and Sunrice Commerce Multi-locations 0.1

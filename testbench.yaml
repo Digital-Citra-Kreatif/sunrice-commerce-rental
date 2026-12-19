@@ -2,9 +2,10 @@ providers:
   - Sunrice\Admin\AdminServiceProvider
   - Sunrice\Cms\CmsServiceProvider
   - Spatie\Honeypot\HoneypotServiceProvider
-  - Spatie\OneTimePasswords\OneTimePasswordsServiceProvider
+  - Sunrice\Account\AccountServiceProvider
   - Laravel\Socialite\SocialiteServiceProvider
   - Sunrice\Commerce\CommerceServiceProvider
+  - Sunrice\CommerceMultiLocations\MultiLocationsServiceProvider
   - Sunrice\CommerceRental\RentalServiceProvider
   - Workbench\App\Providers\AdminPanelProvider
 
