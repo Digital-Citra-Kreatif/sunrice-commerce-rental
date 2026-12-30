@@ -85,13 +85,15 @@ class Booking extends Model
 
     /**
      * A block is checked and written in one transaction: the unit's lock would
-     * be gone before the block is there otherwise.
+     * be gone before the block is there otherwise. Not tried again here after
+     * a deadlock: this model would count as saved already (the panel tries
+     * again with a new one, see BlockResource::writeAttempts()).
      *
      * @param  array<string, mixed>  $options
      */
     public function save(array $options = []): bool
     {
-        return $this->kind === self::BLOCK ? $this->getConnection()->transaction(fn (): bool => parent::save($options), attempts: 3) : parent::save($options);
+        return $this->kind === self::BLOCK ? $this->getConnection()->transaction(fn (): bool => parent::save($options)) : parent::save($options);
     }
 
     /** Where a customer's rental is: to pick up, out (rented), late (not back after its return day) or returned. */

@@ -66,8 +66,8 @@ function afterReading(Closure $work): mixed
     });
 }
 
-/** Runs $then once, when the model is about to be written: after the checks, before the commit. */
-function beforeWriting(string $event, string $model, Closure $then): void
+/** Runs $then once, when the model is written: after the checks, before the commit. */
+function whenWriting(string $event, string $model, Closure $then): void
 {
     $done = false;
     $model::$event(function () use (&$done, $then): void {
@@ -90,7 +90,7 @@ it('changes dates after a checkout took the unit: refused', function () {
 
 it('checks out after staff changed dates to these days: refused', function () {
     $booking = bookingFor($this->unit, period(20));
-    beforeWriting('updating', Booking::class, function () use (&$shopper): void {
+    whenWriting('updating', Booking::class, function () use (&$shopper): void {
         $shopper = $this->meanwhile(fn () => bookAtCheckout($this->variant, period(5)));
     });
     app(ChangeDates::class)->handle($booking, period(5), Actor::system());
@@ -119,7 +119,7 @@ it('blocks days after a checkout took them: refused', function () {
 });
 
 it('checks out after staff blocked these days: refused', function () {
-    beforeWriting('creating', Booking::class, function () use (&$shopper): void {
+    whenWriting('creating', Booking::class, function () use (&$shopper): void {
         $shopper = $this->meanwhile(fn () => bookAtCheckout($this->variant, period(5)));
     });
     blockUnit($this->unit, period(5));
@@ -136,7 +136,7 @@ it('moves a unit after a checkout took it: refused', function () {
 });
 
 it('checks out after staff moved the unit away: refused', function () {
-    beforeWriting('creating', Transfer::class, function () use (&$shopper): void {
+    whenWriting('creating', Transfer::class, function () use (&$shopper): void {
         $shopper = $this->meanwhile(fn () => bookAtCheckout($this->variant, period(5)));
     });
     app(MoveUnit::class)->handle($this->unit, location('BDG'));
@@ -152,3 +152,34 @@ it('checks out after staff took the unit out of bookings: refused', function (ar
 
     expect($shopper())->toBeNull()->and(Booking::query()->count())->toBe(0);
 })->with(['needs repair' => [['condition' => 'repair']], 'inactive' => [['active' => false]]]);
+
+/** The database undoes the first try for a deadlock, after the row was written. */
+function deadlockOnce(string $event): void
+{
+    whenWriting($event, Booking::class, fn () => throw new PDOException('Deadlock found when trying to get lock; try restarting transaction'));
+}
+
+it('never says a block is saved when a deadlock undid it', function () {
+    deadlockOnce('created');
+    expect(fn () => blockUnit($this->unit, period(5)))->toThrow(PDOException::class)
+        ->and(Booking::query()->count())->toBe(0);
+
+    $block = blockUnit($this->unit, period(5));
+    deadlockOnce('updated');
+    expect(fn () => $block->update(['ends_on' => period(5, days: 6)->end]))->toThrow(PDOException::class)
+        ->and($block->fresh()->ends_on->toDateString())->toBe(period(5)->end->toDateString());
+});
+
+it('saves a block from the panel again when a deadlock undid it', function () {
+    actingAsSuperAdmin();
+    $input = fn (int $days) => ['unit' => $this->unit->id, 'starts_on' => period(5)->start->toDateString(), 'ends_on' => period(5, days: $days)->end->toDateString(), 'note' => 'Photos'];
+
+    deadlockOnce('created');
+    $this->post('/admin/rental/blocks', $input(3))->assertRedirect()->assertSessionHasNoErrors();
+    $block = Booking::query()->sole();
+    expect($block->ends_on->toDateString())->toBe(period(5)->end->toDateString());
+
+    deadlockOnce('updated');
+    $this->put("/admin/rental/blocks/{$block->id}", $input(6))->assertRedirect()->assertSessionHasNoErrors();
+    expect($block->fresh()->ends_on->toDateString())->toBe(period(5, days: 6)->end->toDateString());
+});
