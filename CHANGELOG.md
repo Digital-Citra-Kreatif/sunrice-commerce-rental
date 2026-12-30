@@ -22,10 +22,11 @@
 - Blocked dates that keep their unit and days can always be saved, also when a rental now overlaps
   them.
 
-### Two checkouts at once
+### Two people, one unit, the same moment
 
-- On MySQL and MariaDB, the second of two checkouts at the same moment could get the unit the first
-  had just booked. It now gets another free unit, or hears that the dress is taken.
+- On MySQL and MariaDB, two people who wanted the same unit at the same moment could both get it:
+  two checkouts, or a checkout while staff changed dates, blocked days or moved the unit. Now the
+  first one gets it. The other gets another free unit, or hears that it is taken.
 
 ### Rentals → Calendar
 

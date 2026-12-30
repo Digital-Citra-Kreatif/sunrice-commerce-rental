@@ -74,13 +74,24 @@ class Booking extends Model
             Unit::query()->whereKey($booking->unit_id)->lockForUpdate()->first();
             $period = new RentalPeriod(CarbonImmutable::instance($booking->starts_on), CarbonImmutable::instance($booking->ends_on), 0);
             $clash = self::query()->where('unit_id', $booking->unit_id)->when($booking->exists, fn ($q) => $q->whereKeyNot($booking->id))
-                ->overlapping($period, 0)->orderBy('starts_on')->first();
+                ->overlapping($period, 0)->orderBy('starts_on')->lockForUpdate()->first(); // with a lock, as Availability::taken()
             if ($clash !== null) {
                 throw ValidationException::withMessages(['starts_on' => __('commerce-rental::rental.block.clash', [
                     'from' => $clash->starts_on->format('j M'), 'to' => $clash->freeFrom()->subDay()->format('j M Y'),
                 ])]);
             }
         });
+    }
+
+    /**
+     * A block is checked and written in one transaction: the unit's lock would
+     * be gone before the block is there otherwise.
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public function save(array $options = []): bool
+    {
+        return $this->kind === self::BLOCK ? $this->getConnection()->transaction(fn (): bool => parent::save($options), attempts: 3) : parent::save($options);
     }
 
     /** Where a customer's rental is: to pick up, out (rented), late (not back after its return day) or returned. */

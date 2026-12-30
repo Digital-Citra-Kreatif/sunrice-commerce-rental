@@ -26,7 +26,8 @@ class MoveUnit
             if ($locked->location_id === $to->id) {
                 throw new RentalException(Wording::trans('commerce-rental::rental.move.same_location'));
             }
-            $booked = $locked->upcoming()->where('kind', 'order')->count();
+            // Read with a lock, as Availability::taken() does.
+            $booked = count($locked->upcoming()->where('kind', 'order')->lockForUpdate()->pluck('id')->all());
             if ($booked > 0) {
                 throw new RentalException(Wording::choice('commerce-rental::rental.move.booked', $booked, ['count' => $booked]));
             }

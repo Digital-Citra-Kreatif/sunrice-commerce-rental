@@ -44,14 +44,27 @@ class Availability
             if ($ids === []) {
                 return new Collection;
             }
-            // Read with a lock too: the checkout began before it got here, and on MySQL a plain read
-            // would show the bookings as they were then, without the one it just waited for.
-            $taken = Booking::query()->whereIn('unit_id', $ids)->overlapping($period, $buffer)->lockForUpdate()->pluck('unit_id')->all();
 
-            return Unit::query()->whereIn('id', array_diff($ids, $taken))->orderBy('id')->get();
+            return Unit::query()->whereIn('id', array_diff($ids, $this->taken($ids, $period, $buffer)))->orderBy('id')->get();
         }
 
         return $units->whereDoesntHave('bookings', fn ($q) => $q->overlapping($period, $buffer))->get();
+    }
+
+    /**
+     * Which of these units, locked already, have something else on these days.
+     * Read with a lock too: the transaction began before it waited for the
+     * units, and on MySQL a plain read would show the bookings as they were
+     * then, without the one it waited for.
+     *
+     * @param  array<int>  $unitIds
+     * @param  int|null  $except  a booking that is being moved
+     * @return array<int, int>
+     */
+    public function taken(array $unitIds, RentalPeriod $period, int $buffer, ?int $except = null): array
+    {
+        return Booking::query()->whereIn('unit_id', $unitIds)->when($except !== null, fn ($q) => $q->whereKeyNot($except))
+            ->overlapping($period, $buffer)->lockForUpdate()->pluck('unit_id')->all();
     }
 
     public function count(Variant $variant, RentalPeriod $period): int
