@@ -6,6 +6,27 @@
   together and register Account before Commerce, then Multi-Locations and Rental.
   Checkouts use the signed-in shopper’s account.
 
+### Late rentals keep their unit
+
+- A unit that is late and not back yet can't be booked for today, or for its rest days right after
+  today. Later dates stay open. This moves along every day until the unit is back, in the date
+  picker, the catalog filter, the cart and checkout, and when staff change dates or block days.
+  Stored dates don't change, and there is nothing to run or schedule.
+- Mark every rental that came back as Returned (Rentals → Bookings). One that is still marked as
+  picked up after its last day now keeps its unit.
+- A later booking of a late unit is never changed. While its pickup day is too soon for that unit,
+  its status in Bookings and the Calendar is Waiting for unit instead of To pick up. Change dates
+  with the same days gives the customer another unit, when one is free.
+- The calendar shows the rest days after today for a late rental.
+- A unit can't move to another location while a late customer has it.
+- Blocked dates that keep their unit and days can always be saved, also when a rental now overlaps
+  them.
+
+### Two checkouts at once
+
+- On MySQL and MariaDB, the second of two checkouts at the same moment could get the unit the first
+  had just booked. It now gets another free unit, or hears that the dress is taken.
+
 ### Rentals → Calendar
 
 - The arrows land on the right day in every time zone. East of UTC they were a day early.

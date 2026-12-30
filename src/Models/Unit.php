@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sunrice\CommerceRental\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -52,12 +53,13 @@ class Unit extends Model
     }
 
     /**
-     * Active bookings (orders and blocks) that end today or later.
+     * Active bookings (orders and blocks) that end today or later, or are late: not back yet.
      *
      * @return HasMany<Booking, $this>
      */
     public function upcoming(): HasMany
     {
-        return $this->bookings()->where('status', Booking::ACTIVE)->whereDate('ends_on', '>=', now()->toDateString())->orderBy('starts_on');
+        return $this->bookings()->where('status', Booking::ACTIVE)
+            ->where(fn (Builder $q) => $q->whereDate('ends_on', '>=', now()->toDateString())->orWhere(fn (Builder $late) => $late->late()))->orderBy('starts_on');
     }
 }

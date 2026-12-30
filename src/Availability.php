@@ -14,7 +14,11 @@ use Sunrice\CommerceMultiLocations\Models\Location;
 use Sunrice\CommerceRental\Models\Booking;
 use Sunrice\CommerceRental\Models\Unit;
 
-/** Which units of a variant are free for a period at a location. */
+/**
+ * Which units of a variant are free for a period at a location. A rental
+ * that is late counts as ending today, with its own rest days after it (see
+ * Booking::scopeOverlapping): its unit is not free now, and is for later days.
+ */
 class Availability
 {
     public function __construct(protected Buffers $buffers) {}
@@ -40,7 +44,11 @@ class Availability
             if ($ids === []) {
                 return new Collection;
             }
-            $units = Unit::query()->whereIn('id', $ids)->orderBy('id');
+            // Read with a lock too: the checkout began before it got here, and on MySQL a plain read
+            // would show the bookings as they were then, without the one it just waited for.
+            $taken = Booking::query()->whereIn('unit_id', $ids)->overlapping($period, $buffer)->lockForUpdate()->pluck('unit_id')->all();
+
+            return Unit::query()->whereIn('id', array_diff($ids, $taken))->orderBy('id')->get();
         }
 
         return $units->whereDoesntHave('bookings', fn ($q) => $q->overlapping($period, $buffer))->get();
@@ -91,17 +99,16 @@ class Availability
     {
         $buffer = $this->buffers->forVariant($variant);
         $units = Unit::query()->where('variant_id', $variant->id)->where('location_id', $locationId)->where('active', true)->where('condition', 'good')->pluck('id')->all();
-        $to = $from->addDays($days + $buffer + 1);
-        $bookings = $units === [] ? collect() : Booking::query()->whereIn('unit_id', $units)->where('status', Booking::ACTIVE)
-            ->whereDate('starts_on', '<', $to->toDateString())->whereDate('available_from', '>', $from->toDateString())
-            ->get(['unit_id', 'starts_on', 'available_from'])->groupBy('unit_id');
+        $bookings = $units === [] ? collect() : Booking::query()->whereIn('unit_id', $units)
+            ->overlapping(new RentalPeriod($from, $from->addDays(max(0, $days - 1)), $locationId), $buffer)
+            ->get(['unit_id', 'starts_on', 'ends_on', 'available_from', 'buffer_days', 'picked_up_at', 'returned_at'])->groupBy('unit_id');
         $out = [];
         for ($i = 0; $i < $days; $i++) {
             $day = $from->addDays($i);
             $until = $day->addDays(1 + $buffer)->toDateString();
             $free = 0;
             foreach ($units as $unit) {
-                $taken = ($bookings[$unit] ?? collect())->contains(fn (Booking $b) => $b->starts_on->toDateString() < $until && $b->available_from->toDateString() > $day->toDateString());
+                $taken = ($bookings[$unit] ?? collect())->contains(fn (Booking $b) => $b->starts_on->toDateString() < $until && $b->freeFrom()->toDateString() > $day->toDateString());
                 $free += $taken ? 0 : 1;
             }
             $out[$day->toDateString()] = $free;

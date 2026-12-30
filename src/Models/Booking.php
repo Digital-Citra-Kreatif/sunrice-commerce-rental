@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Sunrice\Commerce\Orders\Models\Order;
@@ -55,11 +56,14 @@ class Booking extends Model
      * is free again the day after it ends, without rest days. It is saved only
      * when the unit has nothing else on those days: the unit row is locked
      * first, as checkout locks it, so a block and an order can't both get it.
+     * One that keeps its unit and days is saved as it is: a new note never
+     * fails because another customer is late.
      */
     protected static function booted(): void
     {
         static::saving(function (Booking $booking): void {
-            if ($booking->kind !== self::BLOCK || $booking->status !== self::ACTIVE) {
+            if ($booking->kind !== self::BLOCK || $booking->status !== self::ACTIVE
+                || ($booking->exists && ! $booking->isDirty(['kind', 'status', 'unit_id', 'starts_on', 'ends_on']))) {
                 return;
             }
             if ($booking->ends_on->lt($booking->starts_on)) {
@@ -73,7 +77,7 @@ class Booking extends Model
                 ->overlapping($period, 0)->orderBy('starts_on')->first();
             if ($clash !== null) {
                 throw ValidationException::withMessages(['starts_on' => __('commerce-rental::rental.block.clash', [
-                    'from' => $clash->starts_on->format('j M'), 'to' => $clash->available_from->copy()->subDay()->format('j M Y'),
+                    'from' => $clash->starts_on->format('j M'), 'to' => $clash->freeFrom()->subDay()->format('j M Y'),
                 ])]);
             }
         });
@@ -90,6 +94,31 @@ class Booking extends Model
         };
     }
 
+    /**
+     * The first day the unit can go out again. A late rental counts as ending
+     * today, so this moves along every day until the unit is back.
+     */
+    public function freeFrom(): CarbonImmutable
+    {
+        return $this->stage() === 'late' ? CarbonImmutable::today()->addDays(1 + $this->buffer_days) : CarbonImmutable::instance($this->available_from);
+    }
+
+    /**
+     * Whether this customer's unit is still with a late one, or not through
+     * its rest days before the pickup. Eager load `lateOnUnit` for a list.
+     */
+    public function isWaiting(): bool
+    {
+        return $this->kind === self::ORDER && $this->stage() === 'to_pick_up' && $this->ends_on->gte(today())
+            && $this->lateOnUnit->contains(fn (Booking $late) => $late->freeFrom()->gt($this->starts_on));
+    }
+
+    /** @return HasMany<Booking, $this> the unit's late rentals */
+    public function lateOnUnit(): HasMany
+    {
+        return $this->hasMany(self::class, 'unit_id', 'unit_id')->late();
+    }
+
     /** @return BelongsTo<Order, $this> */
     public function order(): BelongsTo
     {
@@ -103,8 +132,19 @@ class Booking extends Model
     }
 
     /**
+     * Rentals the customer still has after their last day.
+     *
+     * @param  Builder<Booking>  $query
+     */
+    public function scopeLate(Builder $query): void
+    {
+        $query->where('status', self::ACTIVE)->whereNotNull('picked_up_at')->whereNull('returned_at')->whereDate('ends_on', '<', today()->toDateString());
+    }
+
+    /**
      * Active bookings that keep a unit from being rented for $period with $buffer rest days after
-     * it: an existing booking [s', free'), against the new [s, e + 1 + buffer).
+     * it: an existing booking [s', free'), against the new [s, e + 1 + buffer). As in freeFrom(),
+     * free' is today + 1 + its own rest days for a late one, compared here in days from today.
      *
      * @param  Builder<Booking>  $query
      */
@@ -112,6 +152,7 @@ class Booking extends Model
     {
         $query->where('status', self::ACTIVE)
             ->whereDate('starts_on', '<', $period->availableFrom($buffer)->toDateString())
-            ->whereDate('available_from', '>', $period->start->toDateString());
+            ->where(fn (Builder $q) => $q->whereDate('available_from', '>', $period->start->toDateString())
+                ->orWhere(fn (Builder $late) => $late->late()->where('buffer_days', '>=', (int) CarbonImmutable::today()->diffInDays($period->start))));
     }
 }

@@ -6,6 +6,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Sunrice\CommerceRental\Availability;
 use Sunrice\CommerceRental\Models\Booking;
+use Sunrice\CommerceRental\Models\Unit;
 use Sunrice\CommerceRental\Tests\Concurrency\ConcurrencyTestCase;
 
 uses(ConcurrencyTestCase::class);
@@ -42,4 +43,34 @@ it('makes a second checkout for the same dress wait, then see it booked', functi
     $other->rollBack();
 
     expect($locked)->toHaveCount(1)->and($taken)->toBeTrue();
+});
+
+it('gives the free unit instead of a late one to one of two checkouts at once', function () {
+    $variant = rentalStore(jakartaUnits: 2);
+    $period = period(0);
+    lateRental(Unit::query()->orderBy('id')->firstOrFail(), daysLate: 10, rest: 2);
+    $availability = app(Availability::class);
+
+    // B's checkout has begun and has read something, as PlaceOrder does before it books.
+    $other = DB::connection('mysql_other');
+    $other->beginTransaction();
+    try {
+        $other->table('commerce_rental_bookings')->count();
+
+        // A gets the unit that is here, not the late one, and books it.
+        DB::transaction(function () use ($availability, $variant, $period): void {
+            $units = $availability->freeUnits($variant, $period, lock: true);
+            expect($units->pluck('code')->all())->toBe(['JKT-GM-0002']);
+            Booking::query()->create(['unit_id' => $units->first()->id, 'kind' => Booking::ORDER, 'order_id' => 1,
+                'starts_on' => $period->start->toDateString(), 'ends_on' => $period->end->toDateString(),
+                'available_from' => $period->availableFrom(2)->toDateString(), 'buffer_days' => 2, 'status' => Booking::ACTIVE]);
+        });
+
+        // B, next in the queue, finds neither.
+        DB::setDefaultConnection('mysql_other');
+        expect($availability->freeUnits($variant, $period, lock: true))->toHaveCount(0);
+    } finally {
+        DB::setDefaultConnection('mysql');
+        $other->rollBack();
+    }
 });

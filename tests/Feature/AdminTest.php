@@ -121,17 +121,18 @@ it('draws the calendar of a location with bookings, blocks and rest days', funct
     $this->get('/admin/rental/calendar?search=NOPE')->assertInertia(fn ($page) => $page->where('total', 0));
 });
 
-it('keeps a rental on the calendar until it is back, however late', function () {
-    $booking = Booking::query()->create(['unit_id' => $this->unit->id, 'kind' => Booking::ORDER, 'status' => Booking::ACTIVE, 'picked_up_at' => now()->subDays(20),
-        'starts_on' => today()->subDays(20), 'ends_on' => today()->subDays(18), 'available_from' => today()->subDays(15), 'buffer_days' => 2]);
+it('keeps a rental on the calendar until it is back, however late, with its rest days after today', function () {
+    $booking = lateRental($this->unit, daysLate: 18, rest: 2);
     actingAsSuperAdmin();
 
     $this->get('/admin/rental/calendar')->assertInertia(fn ($page) => $page
         ->where('units.0.bookings.0.stage', 'late')
         ->where('units.0.bookings.0.end', $booking->ends_on->toDateString())
-        ->where('units.0.bookings.0.until', today()->toDateString()));
-    // It is expected back any moment: later days are free.
-    $this->get('/admin/rental/calendar?from='.today()->addDay()->toDateString())->assertInertia(fn ($page) => $page->has('units.0.bookings', 0));
+        ->where('units.0.bookings.0.until', today()->toDateString())
+        ->where('units.0.bookings.0.free', today()->addDays(3)->toDateString()));
+    // Its rest days are the next two; the days after those are free.
+    $this->get('/admin/rental/calendar?from='.today()->addDays(2)->toDateString())->assertInertia(fn ($page) => $page->has('units.0.bookings', 1));
+    $this->get('/admin/rental/calendar?from='.today()->addDays(3)->toDateString())->assertInertia(fn ($page) => $page->has('units.0.bookings', 0));
 
     $booking->update(['returned_at' => now()]);
     $this->get('/admin/rental/calendar')->assertInertia(fn ($page) => $page->has('units.0.bookings', 0));
@@ -140,7 +141,7 @@ it('keeps a rental on the calendar until it is back, however late', function () 
 it('has an Indonesian line for every word of the calendar', function () {
     $lines = json_decode((string) file_get_contents(__DIR__.'/../../resources/lang/id.json'), true, flags: JSON_THROW_ON_ERROR);
     preg_match_all("/\\bt\\('((?:[^'\\\\]|\\\\.)+)'/", (string) file_get_contents(__DIR__.'/../../resources/js/Calendar.tsx'), $found);
-    $words = [...array_map(stripslashes(...), $found[1]), ...array_values(BookingResource::STAGES)];
+    $words = [...array_map(stripslashes(...), $found[1]), ...array_values(BookingResource::STAGES), BookingResource::WAITING];
 
     // "Today" is the panel's own.
     expect(count($words))->toBeGreaterThan(20)->and(array_diff($words, array_keys($lines), ['Today']))->toBe([]);
