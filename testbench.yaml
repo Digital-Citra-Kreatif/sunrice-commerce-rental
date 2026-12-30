@@ -3,6 +3,7 @@ providers:
   - Sunrice\Cms\CmsServiceProvider
   - Spatie\Honeypot\HoneypotServiceProvider
   - Sunrice\Account\AccountServiceProvider
+  - Sunrice\Notifications\NotificationsServiceProvider
   - Laravel\Socialite\SocialiteServiceProvider
   - Sunrice\Commerce\CommerceServiceProvider
   - Sunrice\CommerceMultiLocations\MultiLocationsServiceProvider
