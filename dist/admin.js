@@ -41,10 +41,10 @@ function I(n, s) {
   }
   return a;
 }
-const f = { to_pick_up: "warning", out: "success", late: "destructive", returned: "secondary", block: "outline" }, g = (n) => n.kind === "block" ? "block" : n.stage ?? "to_pick_up", N = (n, s) => n === s ? t.formatDate(n) : `${t.formatDate(n)} – ${t.formatDate(s)}`, E = (n) => c("Rest days until :date", { date: t.formatDate(p(n.free, -1)) });
+const f = { to_pick_up: "warning", out: "success", late: "destructive", waiting: "destructive", returned: "secondary", block: "outline" }, g = (n) => n.kind === "block" ? "block" : n.stage ?? "to_pick_up", N = (n, s) => n === s ? t.formatDate(n) : `${t.formatDate(n)} – ${t.formatDate(s)}`, E = (n) => c("Rest days until :date", { date: t.formatDate(p(n.free, -1)) });
 function V({ branches: n, locationLabel: s, filters: a, dates: r, today: u, total: l, perPage: d, units: o, stages: h }) {
   t.useBreadcrumbs([{ label: c("Rentals") }, { label: c("Calendar") }]);
-  const y = U("rental/calendar"), m = (i) => x.router.get(y, { ...a, ...i }, { preserveState: !0, preserveScroll: !0, replace: !0 }), v = { ...Object.fromEntries(Object.entries(h).map(([i, j]) => [i, c(j)])), block: c("Blocked") }, w = Math.max(1, Math.ceil(l / d)), b = (a.page - 1) * d + 1, T = (i) => i < 1 || i > w ? null : `${y}?${new URLSearchParams(Object.entries({ ...a, page: i }).map(([j, O]) => [j, String(O)]))}`;
+  const w = U("rental/calendar"), m = (i) => x.router.get(w, { ...a, ...i }, { preserveState: !0, preserveScroll: !0, replace: !0 }), v = { ...Object.fromEntries(Object.entries(h).map(([i, j]) => [i, c(j)])), block: c("Blocked") }, y = Math.max(1, Math.ceil(l / d)), b = (a.page - 1) * d + 1, T = (i) => i < 1 || i > y ? null : `${w}?${new URLSearchParams(Object.entries({ ...a, page: i }).map(([j, O]) => [j, String(O)]))}`;
   return /* @__PURE__ */ e.jsxs("div", { className: "rental-calendar", children: [
     /* @__PURE__ */ e.jsx(x.Head, { title: c("Calendar") }),
     /* @__PURE__ */ e.jsx(t.PageHeader, { title: c("Calendar"), description: c("Each unit's rentals, blocked dates and rest days. Choose a rental to open its order.") }),
@@ -79,7 +79,7 @@ function V({ branches: n, locationLabel: s, filters: a, dates: r, today: u, tota
             to: o.length > 0 ? b + o.length - 1 : null,
             total: l,
             page: a.page,
-            pages: w,
+            pages: y,
             prevUrl: T(a.page - 1),
             nextUrl: T(a.page + 1)
           }

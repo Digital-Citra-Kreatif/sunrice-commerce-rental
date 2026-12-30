@@ -145,7 +145,7 @@ final class UnitResource extends Resource
             Card::make('Bookings to come')
                 ->list('Dates', $upcoming->map(fn (Booking $b) => [
                     'label' => $b->starts_on->format('j M').' – '.$b->ends_on->format('j M Y'),
-                    'meta' => $b->kind === Booking::BLOCK ? 'Blocked'.($b->note ? ": {$b->note}" : '') : 'Order #'.$b->order_id,
+                    'meta' => $b->kind === Booking::BLOCK ? 'Blocked'.($b->note ? ": {$b->note}" : '') : 'Order #'.$b->order_id.($b->stage() === 'late' ? ' · '.__('Late') : ''),
                 ]), empty: 'Free.'),
             Card::make('Moves')
                 ->list('History', $transfers->map(fn (Transfer $t) => [

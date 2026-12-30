@@ -22,6 +22,7 @@ use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Shipping\Models\ShippingMethod;
 use Sunrice\Commerce\Shipping\Models\ShippingZone;
 use Sunrice\CommerceMultiLocations\Models\Location;
+use Sunrice\CommerceRental\Models\Booking;
 use Sunrice\CommerceRental\Models\Unit;
 use Sunrice\CommerceRental\RentalPeriod;
 use Sunrice\CommerceRental\Tests\TestCase;
@@ -146,4 +147,13 @@ function actingAsSuperAdmin(): User
     test()->actingAs($user, 'web');
 
     return $user;
+}
+
+/** A rental the customer still has, $daysLate days after its last day, with $rest rest days. */
+function lateRental(Unit $unit, int $daysLate, int $rest): Booking
+{
+    $end = today()->subDays($daysLate);
+
+    return Booking::query()->create(['unit_id' => $unit->id, 'kind' => Booking::ORDER, 'status' => Booking::ACTIVE, 'picked_up_at' => $end->copy()->subDays(2),
+        'starts_on' => $end->copy()->subDays(2), 'ends_on' => $end, 'available_from' => $end->copy()->addDays(1 + $rest), 'buffer_days' => $rest]);
 }

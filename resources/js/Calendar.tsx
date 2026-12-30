@@ -22,7 +22,7 @@ type Props = {
 };
 
 /** What a booking is, in the panel's status colours. */
-const VARIANTS: Record<string, string> = { to_pick_up: 'warning', out: 'success', late: 'destructive', returned: 'secondary', block: 'outline' };
+const VARIANTS: Record<string, string> = { to_pick_up: 'warning', out: 'success', late: 'destructive', waiting: 'destructive', returned: 'secondary', block: 'outline' };
 
 const status = (booking: Booking) => (booking.kind === 'block' ? 'block' : booking.stage ?? 'to_pick_up');
 const period = (start: string, end: string) => (start === end ? formatDate(start) : `${formatDate(start)} – ${formatDate(end)}`);

@@ -36,13 +36,12 @@ class ChangeDates
             /** @var Unit $unit */
             $unit = Unit::query()->with('variant')->findOrFail($booking->unit_id);
             $old = $booking->starts_on->format('j M').'–'.$booking->ends_on->format('j M Y');
-            // Lock the variant's units at the location, as checkout does, then look again without this booking.
-            Unit::query()->where('variant_id', $unit->variant_id)->where('location_id', $unit->location_id)->lockForUpdate()->pluck('id');
-            $free = fn (int $unitId) => ! Booking::query()->where('unit_id', $unitId)->whereKeyNot($booking->id)->overlapping($period, $booking->buffer_days)->exists();
+            // Lock the variant's units at the location, as checkout does, then look at them and their other bookings as they are now.
+            $units = Unit::query()->where('variant_id', $unit->variant_id)->where('location_id', $unit->location_id)->orderBy('id')->lockForUpdate()->get();
+            $free = $units->except($this->availability->taken($units->modelKeys(), $period, $booking->buffer_days, except: $booking->id));
             // A unit the customer already has can't be swapped for another.
-            $target = $free($unit->id) ? $unit->id : ($booking->picked_up_at !== null ? null
-                : Unit::query()->where('variant_id', $unit->variant_id)->where('location_id', $unit->location_id)->where('active', true)->where('condition', 'good')
-                    ->orderBy('id')->pluck('id')->first(fn (int $id) => $free($id)));
+            $target = $free->contains($unit->id) ? $unit->id : ($booking->picked_up_at !== null ? null
+                : $free->where('active', true)->where('condition', 'good')->first()?->id);
             if ($target === null) {
                 throw new RentalException(Wording::trans('commerce-rental::rental.errors.unavailable'));
             }

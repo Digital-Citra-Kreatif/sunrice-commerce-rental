@@ -67,6 +67,12 @@ final class BlockResource extends Resource
         return new Booking(['kind' => Booking::BLOCK, 'status' => Booking::ACTIVE, 'buffer_days' => 0, 'user_id' => auth()->id()]);
     }
 
+    /** Saving locks the unit and its bookings: after a deadlock with a checkout, try again from the record as it is then. */
+    public static function writeAttempts(): int
+    {
+        return 3;
+    }
+
     public static function form(Form $form): Form
     {
         return $form->schema([
