@@ -33,6 +33,11 @@ export function segments(bookings: Booking[], dates: string[]): Segment[] {
 /** A place in the calendar's grid: a row, and a day in it (-1 is the unit's name). */
 export type Place = { row: number; day: number };
 
+/** The same place, or the nearest one left when there are fewer units or days than before. */
+export function within(at: Place, rows: Segment[][], dates: string[]): Place {
+    return { row: Math.min(at.row, rows.length - 1), day: Math.min(at.day, dates.length - 1) };
+}
+
 /** Where an arrow key, Home or End goes from here: over a booking at once, and up or down to the same day. Null for other keys and at the edges. */
 export function step(key: string, from: Place, rows: Segment[][], dates: string[]): Place | null {
     const here = rows[from.row]?.find((s) => { const first = dates.indexOf(s.date); return from.day >= first && from.day < first + s.days; });

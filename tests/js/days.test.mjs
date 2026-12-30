@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addDays, segments, step, weekday } from '../../resources/js/days.ts';
+import { addDays, segments, step, weekday, within } from '../../resources/js/days.ts';
 
 for (const zone of ['Asia/Jakarta', 'America/New_York', 'UTC']) {
     test(`steps land on the right day in ${zone}, also when the clocks change`, () => {
@@ -52,4 +52,10 @@ test('arrow keys go over a booking at once, stay in the day up and down, and sto
     assert.deepEqual(go('End', 'ArrowRight'), { row: 0, day: 3 });
     assert.deepEqual(go('End', 'ArrowDown', 'ArrowDown', 'Home', 'ArrowLeft'), { row: 1, day: -1 });
     assert.equal(step('Enter', { row: 0, day: 0 }, rows, dates), null);
+});
+
+test('the place in the calendar stays in it when fewer days or units are shown', () => {
+    const dates = ['2026-12-29', '2026-12-30'];
+    assert.deepEqual(within({ row: 5, day: 27 }, [segments([], dates)], dates), { row: 0, day: 1 });
+    assert.deepEqual(within({ row: 0, day: -1 }, [segments([], dates)], dates), { row: 0, day: -1 });
 });

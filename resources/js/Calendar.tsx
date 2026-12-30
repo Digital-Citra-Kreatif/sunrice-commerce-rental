@@ -5,7 +5,7 @@ import {
     Badge, Button, Card, formatDate, ListFooter, NothingMatches, PageHeader, SearchInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
     Tabs, TabsContent, TabsList, TabsTrigger, Tooltip, TooltipContent, TooltipTrigger, useBreadcrumbs,
 } from '@imajiner/admin-sdk/ui';
-import { addDays, segments, step, weekday, type Booking, type Segment } from './days';
+import { addDays, segments, step, weekday, within, type Booking, type Segment } from './days';
 import { VARIANTS } from './status';
 
 type Unit = { id: number; code: string; available: boolean; condition: string; product: string; variant: string; sku: string; bookings: Booking[] };
@@ -91,14 +91,14 @@ function Grid({ units, dates, today, words, conditions }: { units: Unit[]; dates
     const locale = document.documentElement.lang || undefined;
     const rows = units.map((unit) => segments(unit.bookings, dates));
     // The unit's name is day -1. A booking is on all its days: `day` is the one the arrows came by, so up and down stay in it.
-    const [at, setAt] = useState({ row: 0, day: -1 });
-    const row = Math.min(at.row, units.length - 1);
+    const [last, setAt] = useState({ row: 0, day: -1 });
+    const at = within(last, rows, dates);
     const stop = (index: number, segment?: Segment) => {
         const first = segment ? dates.indexOf(segment.date) : -1;
-        return { 'data-stop': `${index}:${first}`, tabIndex: index === row && at.day >= first && at.day < first + (segment?.days ?? 1) ? 0 : -1 };
+        return { 'data-stop': `${index}:${first}`, tabIndex: index === at.row && at.day >= first && at.day < first + (segment?.days ?? 1) ? 0 : -1 };
     };
     const move = (event: KeyboardEvent<HTMLTableElement>) => {
-        const to = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ? null : step(event.key, { row, day: Math.min(at.day, dates.length - 1) }, rows, dates);
+        const to = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ? null : step(event.key, at, rows, dates);
         if (!to) return;
         event.preventDefault();
         setAt(to);
