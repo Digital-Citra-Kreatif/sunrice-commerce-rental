@@ -8,12 +8,13 @@ use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Laravel\Socialite\SocialiteServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 use Spatie\Honeypot\HoneypotServiceProvider;
-use Spatie\OneTimePasswords\OneTimePasswordsServiceProvider;
+use Sunrice\Account\AccountServiceProvider;
 use Sunrice\Admin\AdminServiceProvider;
 use Sunrice\Cms\CmsServiceProvider;
 use Sunrice\Commerce\CommerceServiceProvider;
 use Sunrice\CommerceMultiLocations\MultiLocationsServiceProvider;
 use Sunrice\CommerceRental\RentalServiceProvider;
+use Sunrice\Notifications\NotificationsServiceProvider;
 use Workbench\App\Models\User;
 use Workbench\App\Providers\AdminPanelProvider;
 
@@ -42,8 +43,9 @@ abstract class ConcurrencyTestCase extends Orchestra
             AdminServiceProvider::class,
             CmsServiceProvider::class,
             HoneypotServiceProvider::class,
-            OneTimePasswordsServiceProvider::class,
             SocialiteServiceProvider::class,
+            AccountServiceProvider::class,
+            NotificationsServiceProvider::class,
             CommerceServiceProvider::class,
             MultiLocationsServiceProvider::class,
             RentalServiceProvider::class,

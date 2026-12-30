@@ -15,8 +15,8 @@
         "illuminate/contracts": "^13.0",
         "illuminate/support": "^13.0",
         "spatie/laravel-package-tools": "^1.93",
-        "sunrice/commerce": "^0.4",
-        "sunrice/commerce-multi-locations": "^0.1"
+        "sunrice/commerce": "^0.6.149",
+        "sunrice/commerce-multi-locations": "^0.2"
     },
     "require-dev": {
         "larastan/larastan": "^3.0",

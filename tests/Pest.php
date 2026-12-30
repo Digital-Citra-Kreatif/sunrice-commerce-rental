@@ -15,6 +15,7 @@ use Sunrice\Commerce\Catalog\Actions\ScaffoldStore;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Checkout\CheckoutData;
 use Sunrice\Commerce\Commerce;
+use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Regions\RegionImporter;
 use Sunrice\Commerce\Settings\StoreSettings;
@@ -119,6 +120,13 @@ function submitCheckout(Cart $cart, array $input = []): TestResponse
 {
     app()->forgetScopedInstances();
     $input = checkoutInput($input);
+    $user = User::query()->firstOrCreate(
+        ['email' => mb_strtolower($input['email'])],
+        ['name' => $input['name'], 'password' => 'secret-pass', 'email_verified_at' => now()],
+    );
+    auth('account')->setUser($user);
+    // Each booking fixture represents a separate cart, even for a returning customer.
+    $cart->forceFill(['customer_id' => Customer::forUser($user)->id])->save();
     $hash = CartView::for($cart->fresh(), CheckoutData::fromCart($cart->fresh())->merge($input)->context())->state->hash();
 
     return test()->post('/checkout', [...$input, 'action' => 'place', 'totals_hash' => $hash]);
