@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-30)
+
+**Before you update**, mark every rental that came back as Returned (Rentals → Bookings).
+
+Your `composer.json` needs `^0.2`: `^0.1` stays on 0.1. After updating, run `php artisan migrate` (Commerce and
+Multi-Locations can have migrations; Rental has none) and `php artisan sunrice:assets`.
 
 - Require Commerce `^0.6.149` and Multi-Locations `^0.2`. Upgrade the three packages
   together and register Account before Commerce, then Multi-Locations and Rental.
