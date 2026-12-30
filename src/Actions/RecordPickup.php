@@ -15,19 +15,21 @@ class RecordPickup
 {
     public function handle(Booking $booking, Actor $actor): void
     {
-        if ($booking->kind !== Booking::ORDER || $booking->status !== Booking::ACTIVE) {
-            throw new RentalException(__('commerce-rental::rental.ops.not_active'));
-        }
-        if ($booking->picked_up_at !== null) {
-            throw new RentalException(__('commerce-rental::rental.ops.already_picked_up'));
-        }
-        $order = Order::query()->find($booking->order_id);
-        if ($order !== null && ! $order->isPaid() && ! $order->isPartiallyPaid()) {
-            throw new RentalException(__('commerce-rental::rental.ops.unpaid'));
-        }
-        $booking->forceFill(['picked_up_at' => now()])->save();
-        if ($order !== null) {
-            app(Timeline::class)->record($order, 'note', __('commerce-rental::rental.ops.timeline_picked_up', ['unit' => $booking->unit->code ?? '']), ['booking_id' => $booking->id], $actor);
-        }
+        StaffChange::to($booking, function () use ($booking, $actor): array {
+            $booking = StaffChange::lockBooking($booking);
+            if ($booking->picked_up_at !== null) {
+                throw new RentalException(__('commerce-rental::rental.ops.already_picked_up'));
+            }
+            $order = Order::query()->find($booking->order_id);
+            if ($order !== null && ! $order->isPaid() && ! $order->isPartiallyPaid()) {
+                throw new RentalException(__('commerce-rental::rental.ops.unpaid'));
+            }
+            $booking->forceFill(['picked_up_at' => now()])->save();
+            if ($order !== null) {
+                app(Timeline::class)->record($order, 'note', __('commerce-rental::rental.ops.timeline_picked_up', ['unit' => $booking->unit->code ?? '']), ['booking_id' => $booking->id], $actor);
+            }
+
+            return [$booking, null];
+        });
     }
 }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Sunrice\CommerceRental\Actions;
 
-use Illuminate\Support\Facades\DB;
 use Sunrice\CommerceMultiLocations\Models\Location;
 use Sunrice\CommerceRental\Models\Transfer;
 use Sunrice\CommerceRental\Models\Unit;
@@ -20,7 +19,7 @@ class MoveUnit
 {
     public function handle(Unit $unit, Location $to, ?int $userId = null, ?string $note = null): Transfer
     {
-        return DB::transaction(function () use ($unit, $to, $userId, $note): Transfer {
+        return StaffChange::to($unit, function () use ($unit, $to, $userId, $note): array {
             /** @var Unit $locked */
             $locked = Unit::query()->whereKey($unit->id)->lockForUpdate()->firstOrFail();
             if ($locked->location_id === $to->id) {
@@ -34,9 +33,8 @@ class MoveUnit
             $transfer = Transfer::query()->create(['unit_id' => $locked->id, 'from_location_id' => $locked->location_id, 'to_location_id' => $to->id,
                 'user_id' => $userId, 'note' => $note !== null && $note !== '' ? $note : null]);
             $locked->forceFill(['location_id' => $to->id])->save();
-            $unit->setRawAttributes($locked->getAttributes(), true);
 
-            return $transfer;
+            return [$locked, $transfer];
         });
     }
 }

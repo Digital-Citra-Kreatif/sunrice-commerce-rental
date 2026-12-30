@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 return [
-    // What the places dresses are picked up at are called (config commerce-rental.location_term can change it).
+    // What the places items are picked up at are called (config commerce-rental.location_term can change it).
     'term' => 'location',
     'errors' => [
         'package' => 'This rental package is no longer offered.',
         'package_days' => 'This package is for :days days.',
-        'dates_missing' => 'Choose the rental dates and :location for every dress.',
-        'unavailable' => 'Sorry, this dress is already booked on those dates. Please choose other dates or another :location.',
+        'dates_missing' => 'Choose the rental dates and :location for every item.',
+        'unavailable' => 'Sorry, this item is already booked on those dates. Please choose other dates or another :location.',
         'past' => 'The rental date has passed.',
         'too_long' => 'A rental can last at most :days days.',
         'too_far' => 'The rental date is too far ahead.',
@@ -35,7 +35,7 @@ return [
         'regular' => 'Regular',
         'package_option' => ':name: :days days, :fee more',
         'pricing' => 'The price is for :days days; each day more is :fee.',
-        'title' => 'Rent this dress',
+        'title' => 'Rent this item',
         'size' => 'Size',
         'start' => 'Pickup day',
         'end' => 'Return day',
@@ -46,11 +46,13 @@ return [
         'price' => ':days days: :price',
         'add' => 'Add to cart',
         'buy_now' => 'Rent now',
-        'rules' => 'Rentals of :min–:max days. Each dress is cleaned after it comes back before it goes out again.',
+        'rules' => 'Rentals of :min–:max days. Each item is cleaned after it comes back before it goes out again.',
     ],
     'conditions' => ['good' => 'good', 'repair' => 'needs repair', 'retired' => 'retired'],
     'ops' => [
         'not_active' => 'This booking is no longer active.',
+        'busy' => 'A colleague changed this just now. Check it and try again.',
+        'picked_up' => 'Marked as picked up.',
         'already_picked_up' => 'Already marked as picked up.',
         'already_returned' => 'Already marked as returned.',
         'unpaid' => 'The order is not paid (not even its deposit).',

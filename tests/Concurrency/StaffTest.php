@@ -8,6 +8,8 @@ use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Orders\Actor;
 use Sunrice\CommerceRental\Actions\ChangeDates;
 use Sunrice\CommerceRental\Actions\MoveUnit;
+use Sunrice\CommerceRental\Actions\RecordPickup;
+use Sunrice\CommerceRental\Actions\RecordReturn;
 use Sunrice\CommerceRental\Availability;
 use Sunrice\CommerceRental\Models\Booking;
 use Sunrice\CommerceRental\Models\Transfer;
@@ -182,4 +184,102 @@ it('saves a block from the panel again when a deadlock undid it', function () {
     deadlockOnce('updated');
     $this->put("/admin/rental/blocks/{$block->id}", $input(6))->assertRedirect()->assertSessionHasNoErrors();
     expect($block->fresh()->ends_on->toDateString())->toBe(period(5, days: 6)->end->toDateString());
+});
+
+/*
+ * After a deadlock the change is done again, from the records as they are then.
+ */
+
+/** What staff do to a rental, and how to see that it is stored. @return array<string, array{Closure(Booking): mixed, Closure(Booking): bool}> */
+function staffChanges(): array
+{
+    return [
+        'dates' => [fn (Booking $b) => app(ChangeDates::class)->handle($b, period(9), Actor::system()), fn (Booking $b) => $b->starts_on->toDateString() === period(9)->start->toDateString()],
+        'picked up' => [fn (Booking $b) => app(RecordPickup::class)->handle($b, Actor::system()), fn (Booking $b) => $b->picked_up_at !== null],
+        'returned' => [fn (Booking $b) => app(RecordReturn::class)->handle($b, Actor::system(), 'repair', 'Torn'), fn (Booking $b) => $b->return_note === 'Torn' && $b->unit->condition === 'repair'],
+    ];
+}
+
+/** Every try of these writes is undone for a deadlock. */
+function deadlockAlways(string $event, string $model): void
+{
+    $model::$event(fn () => throw new PDOException('Deadlock found when trying to get lock; try restarting transaction'));
+}
+
+it('stores what staff change when a deadlock undid the first try', function (string $change) {
+    [$do, $stored] = staffChanges()[$change];
+    $booking = bookingFor($this->unit, period(5));
+    deadlockOnce('updated');
+    $do($booking);
+
+    expect($stored($booking->fresh()))->toBeTrue()
+        ->and($booking->attributesToArray())->toBe($booking->fresh()->attributesToArray())
+        ->and($booking->isDirty())->toBeFalse();
+})->with(['dates', 'picked up', 'returned']);
+
+it('says that a colleague changed it when every try is undone, and stores nothing', function (string $change) {
+    [$do] = staffChanges()[$change];
+    $booking = bookingFor($this->unit, period(5));
+    $before = $booking->fresh()->getAttributes();
+    deadlockAlways('updated', Booking::class);
+
+    expect(fn () => $do($booking))->toThrow(RentalException::class, 'A colleague changed this just now')
+        ->and($booking->fresh()->getAttributes())->toBe($before)
+        ->and($this->unit->fresh()->condition)->toBe('good');
+})->with(['dates', 'picked up', 'returned']);
+
+it('moves a unit when a deadlock undid the first try, and says so when every try is undone', function () {
+    whenWriting('updated', Unit::class, fn () => throw new PDOException('Deadlock found when trying to get lock; try restarting transaction'));
+    app(MoveUnit::class)->handle($this->unit, location('BDG'));
+    expect($this->unit->fresh()->location_id)->toBe(location('BDG')->id)->and($this->unit->location_id)->toBe(location('BDG')->id)
+        ->and(Transfer::query()->count())->toBe(1);
+
+    deadlockAlways('updated', Unit::class);
+    expect(fn () => app(MoveUnit::class)->handle($this->unit, location('JKT')))->toThrow(RentalException::class, 'A colleague changed this just now')
+        ->and($this->unit->fresh()->location_id)->toBe(location('BDG')->id)->and($this->unit->location_id)->toBe(location('BDG')->id)
+        ->and(Transfer::query()->count())->toBe(1);
+});
+
+it('tells staff in the panel instead of showing a server error', function () {
+    actingAsSuperAdmin();
+    $booking = bookingFor($this->unit, period(5));
+    deadlockAlways('updated', Booking::class);
+    deadlockAlways('updated', Unit::class);
+    $days = ['start' => period(9)->start->toDateString(), 'end' => period(9)->end->toDateString()];
+
+    foreach (['picked-up' => [], 'returned' => ['condition' => 'good'], 'dates' => $days] as $action => $input) {
+        $this->post("/admin/rental/bookings/{$booking->id}/actions/{$action}", $input)->assertRedirect()->assertSessionHas('error', 'A colleague changed this just now. Check it and try again.');
+    }
+    $booking->delete();
+    $this->post("/admin/rental/units/{$this->unit->id}/actions/move", ['location' => location('BDG')->id])->assertRedirect()->assertSessionHas('error');
+});
+
+it('wins or loses a real deadlock without an error', function () {
+    $booking = bookingFor($this->unit, period(20));
+    // Someone holds the booking and then wants its unit, while staff hold the unit and want the booking: the database undoes one of the two.
+    $other = 'done';
+    try {
+        DB::transaction(function () use (&$staff, $booking): void {
+            Booking::query()->whereKey($booking->id)->lockForUpdate()->first();
+            $staff = $this->meanwhile(fn () => app(ChangeDates::class)->handle($booking, period(5), Actor::system())->id);
+            Unit::query()->whereKey($this->unit->id)->lockForUpdate()->first();
+        });
+    } catch (PDOException) {
+        $other = 'undone';
+    }
+
+    expect($staff())->toBe($booking->id)->and($booking->fresh()->starts_on->toDateString())->toBe(period(5)->start->toDateString())
+        ->and($other)->toBeIn(['done', 'undone']);
+});
+
+it('takes a rental back once when two of the staff do it at the same moment', function () {
+    $booking = bookingFor($this->unit, period(0));
+    $theirs = $booking->fresh();
+    whenWriting('updating', Booking::class, function () use (&$second, $theirs): void {
+        $second = $this->meanwhile(fn () => app(RecordReturn::class)->handle($theirs, Actor::system(), 'repair', 'Second'));
+    });
+    app(RecordReturn::class)->handle($booking, Actor::system(), 'good', 'First');
+
+    expect($second())->toBe(RentalException::class)->and($booking->fresh()->return_note)->toBe('First')
+        ->and($this->unit->fresh()->condition)->toBe('good');
 });
