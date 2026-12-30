@@ -52,5 +52,5 @@ it('renders the reminder with the rental and its location', function () {
 
     $html = (string) (new StoreEmail(Reminders::PICKUP, $order->fresh(), $order->customer, null, ['bookings' => [$booking]], 'id'))->toMail(new AnonymousNotifiable)->render();
 
-    expect($html)->toContain('Gaun Merah')->toContain('Lokasi Jakarta')->toContain('6281100000001')->toContain('Waktunya ambil dress');
+    expect($html)->toContain('Gaun Merah')->toContain('Lokasi Jakarta')->toContain('6281100000001')->toContain('Waktunya ambil sewaan Anda');
 });

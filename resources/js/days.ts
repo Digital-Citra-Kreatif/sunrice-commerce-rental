@@ -29,3 +29,21 @@ export function segments(bookings: Booking[], dates: string[]): Segment[] {
     }
     return row;
 }
+
+/** A place in the calendar's grid: a row, and a day in it (-1 is the unit's name). */
+export type Place = { row: number; day: number };
+
+/** Where an arrow key, Home or End goes from here: over a booking at once, and up or down to the same day. Null for other keys and at the edges. */
+export function step(key: string, from: Place, rows: Segment[][], dates: string[]): Place | null {
+    const here = rows[from.row]?.find((s) => { const first = dates.indexOf(s.date); return from.day >= first && from.day < first + s.days; });
+    const first = here ? dates.indexOf(here.date) : -1;
+    const to = {
+        ArrowLeft: { row: from.row, day: first - 1 },
+        ArrowRight: { row: from.row, day: first + (here?.days ?? 1) },
+        ArrowUp: { row: from.row - 1, day: from.day },
+        ArrowDown: { row: from.row + 1, day: from.day },
+        Home: { row: from.row, day: -1 },
+        End: { row: from.row, day: dates.length - 1 },
+    }[key];
+    return to && to.row >= 0 && to.row < rows.length && to.day >= -1 && to.day < dates.length ? to : null;
+}

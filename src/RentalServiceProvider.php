@@ -55,12 +55,13 @@ class RentalServiceProvider extends PackageServiceProvider
         Commerce::registerCalculationStage(RentalPrice::class, RentalPrice::PRIORITY);
         Commerce::registerCalculationStage(RentalDeposit::class, RentalDeposit::PRIORITY);
         Commerce::registerSettingsSection(RentalSettings::section());
+        config(['commerce.defaults.rental' => array_replace(RentalSettings::defaults(), (array) config('commerce.defaults.rental', []))]);
         Commerce::registerReport(UtilizationReport::class);
         // A rental is picked up at, or delivered from, the location of its unit (Locations decides the courier origin from it).
         app(Fulfilment::class)->resolveUsing(fn (CalculationState $state): ?array => self::locationsOf($state));
         app(DeletionGuards::class)->register(fn (Location $location): ?string => Unit::query()->where('location_id', $location->id)->exists()
             ? Wording::trans('commerce-rental::rental.location.has_units') : null);
-        // Listings: ?rent_from=2026-12-10&rent_to=2026-12-12[&rent_location=1] keeps the dresses free then (?rent_branch= too).
+        // Listings: ?rent_from=2026-12-10&rent_to=2026-12-12[&rent_location=1] keeps the products free then (?rent_branch= too).
         Commerce::registerCatalogFilter('rental', function (Request $request): ?array {
             $from = (string) $request->query('rent_from', '');
             $to = (string) ($request->query('rent_to') ?: $from);

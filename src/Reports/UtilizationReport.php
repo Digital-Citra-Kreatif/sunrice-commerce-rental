@@ -16,7 +16,7 @@ use Sunrice\CommerceRental\Models\Unit;
 use Sunrice\CommerceRental\Wording;
 
 /**
- * Shop → Reports → Rentals: for each dress (variant) at each location, how
+ * Shop → Reports → Rentals: for each item (variant) at each location, how
  * many days its units were out with customers in the period, as a share
  * of the days they could have been, the rentals that started then and the
  * late returns. Units in repair or retired count as not rentable.
@@ -35,7 +35,7 @@ class UtilizationReport extends Report
 
     public function description(): string
     {
-        return 'Days each dress was rented out at each location, against the days its units could have been. Rest days and blocked dates count as not rented.';
+        return 'Days each item was rented out at each location, against the days its units could have been. Rest days and blocked dates count as not rented.';
     }
 
     public function feature(): ?string
@@ -81,7 +81,7 @@ class UtilizationReport extends Report
             $variant = $variants[$g['variant']] ?? null;
             $capacity = $g['units'] * $days;
             $rows[] = [
-                'product' => $variant !== null ? ($titles[(int) $variant->product_id]['title'] ?? "Product #{$variant->product_id}") : "Variant #{$g['variant']}",
+                'product' => $variant !== null ? ($titles[(int) $variant->product_id]['title'] ?? __('Product #:id', ['id' => $variant->product_id])) : __('Variant #:id', ['id' => $g['variant']]),
                 'variant' => (string) ($variant->title ?? ''), 'sku' => (string) ($variant->sku ?? ''),
                 'location' => (string) ($names[$g['location']] ?? ''), 'units' => $g['units'], 'rentals' => $g['rentals'], 'rented' => $g['rented'],
                 'utilization' => $capacity > 0 ? round(min(100, $g['rented'] / $capacity * 100), 1) : null, 'late' => $g['late'],

@@ -17,6 +17,7 @@ use Sunrice\Admin\Resources\Tables\Filter;
 use Sunrice\Admin\Resources\Tables\Table;
 use Sunrice\CommerceRental\Models\Booking;
 use Sunrice\CommerceRental\Models\Unit;
+use Sunrice\CommerceRental\Wording;
 
 /**
  * Rentals → Blocked dates: a unit kept from customers for some days (a
@@ -76,12 +77,12 @@ final class BlockResource extends Resource
     public static function form(Form $form): Form
     {
         return $form->schema([
-            Section::make('Block')->columns(2)->schema([
+            Section::make('Blocked dates')->columns(2)->schema([
                 BelongsToSelect::make('unit')->required()->title('code')->span(2)
                     ->query(fn (Builder $q) => $q->where('active', true)),
                 DatePicker::make('starts_on')->label('From')->required(),
-                DatePicker::make('ends_on')->label('To (included)')->required()->rules(['after_or_equal:starts_on']),
-                TextInput::make('note')->label('Why')->maxLength(190)->span(2),
+                DatePicker::make('ends_on')->label('Until (included)')->required()->rules(['after_or_equal:starts_on']),
+                TextInput::make('note')->label('Reason')->maxLength(190)->span(2),
             ]),
         ]);
     }
@@ -91,9 +92,9 @@ final class BlockResource extends Resource
         return $table
             ->columns([
                 Column::make('unit.code')->label('Unit'),
-                Column::make('starts_on')->label('From')->date()->sortable(),
-                Column::make('ends_on')->label('To')->date()->sortable(),
-                Column::make('note')->label('Why')->searchable(),
+                Column::make('starts_on')->label('From')->date('Y-m-d')->format(Wording::day(...))->sortable(),
+                Column::make('ends_on')->label('Until')->date('Y-m-d')->format(Wording::day(...))->sortable(),
+                Column::make('note')->label('Reason')->searchable(),
             ])
             ->filters([
                 Filter::make('upcoming')->label('When')->options(['upcoming' => 'To come', 'past' => 'Past'])
@@ -106,6 +107,6 @@ final class BlockResource extends Resource
     public static function title(Model $record): string
     {
         /** @var Booking $record */
-        return ($record->unit->code ?? '').' '.$record->starts_on->format('j M').'–'.$record->ends_on->format('j M Y');
+        return ($record->unit->code ?? '').' · '.Wording::days($record->starts_on, $record->ends_on);
     }
 }

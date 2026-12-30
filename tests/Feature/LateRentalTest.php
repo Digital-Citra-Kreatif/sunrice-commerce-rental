@@ -136,7 +136,7 @@ it('shows staff the next customer who waits for the late unit, without changing 
     $stored = $soon->getAttributes();
     $late = lateRental($this->unit, daysLate: 5, rest: 2);
     actingAsSuperAdmin();
-    $list = fn () => json_encode($this->get('/admin/rental/bookings')->assertOk()->viewData('page')['props']);
+    $list = fn () => json_encode($this->get('/admin/rental/bookings')->assertOk()->viewData('page')['props']['rows']);
 
     expect(substr_count($list(), 'Waiting for unit'))->toBe(1)
         ->and($soon->fresh()->isWaiting())->toBeTrue()
@@ -152,4 +152,27 @@ it('shows staff the next customer who waits for the late unit, without changing 
     app(ChangeDates::class)->handle($soon->fresh(), period(2), Actor::system());
     expect($soon->fresh()->unit_id)->not->toBe($late->unit_id)
         ->and($list())->not->toContain('Waiting for unit');
+});
+
+it('finds the bookings that wait for a late unit, and leaves them out of the ones to pick up', function () {
+    foreach ([['A', 2, 1], ['B', 0, 2], ['C', 2, 3], ['D', null, 1]] as [$code, $rest, $pickup]) {
+        $unit = Unit::query()->create(['variant_id' => $this->variant->id, 'location_id' => $this->unit->location_id, 'code' => $code]);
+        if ($rest !== null) {
+            lateRental($unit, daysLate: 5, rest: $rest);
+        }
+        foreach ([-9, 0, $pickup, $pickup + 10] as $day) {
+            Booking::query()->create(['unit_id' => $unit->id, 'kind' => Booking::ORDER, 'status' => Booking::ACTIVE, 'starts_on' => today()->addDays($day), 'ends_on' => today()->addDays($day + 1), 'available_from' => today()->addDays($day + 2), 'buffer_days' => 0]);
+        }
+    }
+    $waiting = Booking::query()->get()->filter(fn (Booking $b) => $b->isWaiting())->pluck('id')->all();
+
+    expect(count($waiting))->toBe(4) // the three that should go out today, and A's within its rest days
+        ->and(Booking::query()->waiting()->pluck('id')->all())->toBe($waiting);
+
+    actingAsSuperAdmin();
+    $statuses = fn (string $filter): array => collect($this->get("/admin/rental/bookings?filters[stage]={$filter}")->assertOk()->viewData('page')['props']['rows']['data'])->pluck('cells.stage')->countBy()->all();
+    expect($statuses('waiting'))->toBe(['Waiting for unit' => 4])->and($statuses('to_pick_up'))->toBe(['To pick up' => 12])->and($statuses('late'))->toBe(['Late' => 3]);
+
+    Booking::query()->late()->update(['returned_at' => now()]);
+    expect(Booking::query()->waiting()->count())->toBe(0);
 });

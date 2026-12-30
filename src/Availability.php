@@ -26,7 +26,7 @@ class Availability
     /**
      * Free units, lowest id first. With $lock (inside a transaction) every
      * active unit of the variant at the location is locked first, so two
-     * checkouts for the same dress queue up instead of both seeing it free.
+     * checkouts for the same item queue up instead of both seeing it free.
      *
      * @return Collection<int, Unit>
      */
