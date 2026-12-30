@@ -1,134 +1,160 @@
-function y() {
-  const t = globalThis.Sunrice;
-  if (!t)
+function S() {
+  const n = globalThis.Sunrice;
+  if (!n)
     throw new Error("[sunrice] This script runs outside the Sunrice admin panel (window.Sunrice is missing).");
-  return t;
+  return n;
 }
-function B(t) {
-  const r = y();
-  if (r.version !== 3)
-    throw new Error(`[sunrice] This plugin was built for admin runtime 3, but the panel runs ${r.version}. Rebuild it with a matching @imajiner/admin-sdk.`);
-  for (const [i, o] of Object.entries(t.pages ?? {}))
-    r.registerPage(i, o);
-  for (const [i, o] of Object.entries(t.lazyPages ?? {}))
-    r.registerPageLoader(i, o);
+function k(n) {
+  const s = S();
+  if (s.version !== 3)
+    throw new Error(`[sunrice] This plugin was built for admin runtime 3, but the panel runs ${s.version}. Rebuild it with a matching @imajiner/admin-sdk.`);
+  for (const [a, r] of Object.entries(n.pages ?? {}))
+    s.registerPage(a, r);
+  for (const [a, r] of Object.entries(n.lazyPages ?? {}))
+    s.registerPageLoader(a, r);
 }
-function f(t = "") {
-  return y().adminUrl(t);
+function c(n, s = {}) {
+  return S().t(n, s);
 }
-const S = globalThis.Sunrice;
-if (!S) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
-const e = S.modules["react/jsx-runtime"], w = globalThis.Sunrice;
-if (!w) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
-const $ = w.modules["@inertiajs/react"], k = globalThis.Sunrice;
-if (!k) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
-const D = k.modules.react, C = globalThis.Sunrice;
-if (!C) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
-const a = C.modules["@imajiner/admin-sdk/ui"], u = {
-  to_pick_up: "#3b82f6",
-  out: "#16a34a",
-  late: "#dc2626",
-  returned: "#64748b",
-  block: "#a16207"
-};
-function j(t, r) {
-  const i = /* @__PURE__ */ new Date(`${t}T00:00:00`);
-  return i.setDate(i.getDate() + r), i.toISOString().slice(0, 10);
+function U(n = "") {
+  return S().adminUrl(n);
 }
-function R(t) {
-  const r = /* @__PURE__ */ new Date(`${t}T00:00:00`);
-  return { day: String(r.getDate()), weekday: r.toLocaleDateString(void 0, { weekday: "short" }) };
+const R = globalThis.Sunrice;
+if (!R) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
+const e = R.modules["react/jsx-runtime"], $ = globalThis.Sunrice;
+if (!$) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
+const x = $.modules["@inertiajs/react"], B = globalThis.Sunrice;
+if (!B) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
+const t = B.modules["@imajiner/admin-sdk/ui"];
+function p(n, s) {
+  const a = /* @__PURE__ */ new Date(`${n}T00:00:00Z`);
+  return a.setUTCDate(a.getUTCDate() + s), a.toISOString().slice(0, 10);
 }
-function E(t, r) {
-  for (const i of t.bookings) {
-    if (r >= i.start && r <= i.end) return { booking: i, rest: !1 };
-    if (r > i.end && r < i.free) return { booking: i, rest: !0 };
+function C(n, s) {
+  return (/* @__PURE__ */ new Date(`${n}T00:00:00Z`)).toLocaleDateString(s, { weekday: "short", timeZone: "UTC" });
+}
+function I(n, s) {
+  const a = [];
+  for (const r of s) {
+    const u = n.find((h) => r >= h.start && r <= h.end) ?? n.find((h) => r > h.end && r <= h.until), l = u ?? n.find((h) => r > h.until && r < h.free) ?? null, d = l !== null && !u, o = a.at(-1);
+    o && l && o.booking === l && o.rest === d ? o.days++ : a.push({ date: r, days: 1, booking: l, rest: d });
   }
-  return null;
+  return a;
 }
-function I({ branches: t, filters: r, dates: i, today: o, total: s, perPage: d, units: h, stages: x }) {
-  a.useBreadcrumbs([{ label: "Rentals" }, { label: "Calendar" }]);
-  const [p, g] = D.useState(r.search), l = (n) => $.router.get(f("rental/calendar"), { ...r, ...n }, { preserveState: !0, preserveScroll: !0, replace: !0 }), m = Math.max(1, Math.ceil(s / d));
-  return /* @__PURE__ */ e.jsxs("div", { children: [
-    /* @__PURE__ */ e.jsx(a.PageHeader, { title: "Calendar", description: "Each unit's rentals, blocked dates and rest days. Click a rental to open its order." }),
-    /* @__PURE__ */ e.jsx(a.Card, { children: /* @__PURE__ */ e.jsxs(a.CardContent, { children: [
-      /* @__PURE__ */ e.jsxs("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 12 }, children: [
-        /* @__PURE__ */ e.jsx(
-          "select",
-          {
-            "aria-label": "Branch",
-            value: r.branch,
-            onChange: (n) => l({ branch: Number(n.target.value), page: 1 }),
-            style: { height: 36, borderRadius: 8, border: "1px solid var(--border)", padding: "0 8px", background: "var(--background)" },
-            children: t.map((n) => /* @__PURE__ */ e.jsx("option", { value: n.id, children: n.name }, n.id))
-          }
-        ),
-        /* @__PURE__ */ e.jsx("form", { onSubmit: (n) => {
-          n.preventDefault(), l({ search: p, page: 1 });
-        }, style: { display: "flex", gap: 8 }, children: /* @__PURE__ */ e.jsx(a.Input, { value: p, onChange: (n) => g(n.target.value), placeholder: "Unit code, SKU or size", style: { width: 220 } }) }),
-        /* @__PURE__ */ e.jsxs("div", { style: { display: "flex", gap: 4, marginLeft: "auto" }, children: [
-          /* @__PURE__ */ e.jsx(a.Button, { variant: "outline", size: "sm", onClick: () => l({ from: j(r.from, -r.days) }), children: "←" }),
-          /* @__PURE__ */ e.jsx(a.Button, { variant: "outline", size: "sm", onClick: () => l({ from: o }), children: "Today" }),
-          /* @__PURE__ */ e.jsx(a.Button, { variant: "outline", size: "sm", onClick: () => l({ from: j(r.from, r.days) }), children: "→" }),
-          [7, 14, 28].map((n) => /* @__PURE__ */ e.jsxs(a.Button, { variant: n === r.days ? "default" : "outline", size: "sm", onClick: () => l({ days: n }), children: [
-            n,
-            " days"
-          ] }, n))
-        ] })
-      ] }),
-      /* @__PURE__ */ e.jsxs("div", { style: { display: "flex", flexWrap: "wrap", gap: 12, fontSize: 12, marginBottom: 8, color: "var(--muted-foreground)" }, children: [
-        Object.entries(x).map(([n, c]) => /* @__PURE__ */ e.jsx(b, { color: u[n], label: c }, n)),
-        /* @__PURE__ */ e.jsx(b, { color: u.block, label: "Blocked" }),
-        /* @__PURE__ */ e.jsx(b, { color: "var(--muted)", label: "Rest days", striped: !0 })
-      ] }),
-      /* @__PURE__ */ e.jsx("div", { style: { overflowX: "auto" }, children: /* @__PURE__ */ e.jsxs("table", { style: { borderCollapse: "separate", borderSpacing: 0, fontSize: 12, minWidth: "100%" }, children: [
-        /* @__PURE__ */ e.jsx("thead", { children: /* @__PURE__ */ e.jsxs("tr", { children: [
-          /* @__PURE__ */ e.jsx("th", { style: { ...v, textAlign: "left", padding: "4px 8px", background: "var(--card)" }, children: "Unit" }),
-          i.map((n) => {
-            const { day: c, weekday: z } = R(n);
-            return /* @__PURE__ */ e.jsxs("th", { style: { padding: "4px 0", minWidth: 30, fontWeight: n === o ? 700 : 500, color: n === o ? "var(--primary)" : void 0 }, children: [
-              /* @__PURE__ */ e.jsx("div", { children: z }),
-              /* @__PURE__ */ e.jsx("div", { children: c })
-            ] }, n);
-          })
-        ] }) }),
-        /* @__PURE__ */ e.jsxs("tbody", { children: [
-          h.length === 0 && /* @__PURE__ */ e.jsx("tr", { children: /* @__PURE__ */ e.jsx("td", { colSpan: i.length + 1, style: { padding: 24, textAlign: "center", color: "var(--muted-foreground)" }, children: "No units here." }) }),
-          h.map((n) => /* @__PURE__ */ e.jsxs("tr", { children: [
-            /* @__PURE__ */ e.jsxs("td", { style: { ...v, padding: "4px 8px", background: "var(--card)", borderTop: "1px solid var(--border)", whiteSpace: "nowrap" }, children: [
-              /* @__PURE__ */ e.jsx("a", { href: f(`rental/units/${n.id}/edit`), style: { fontWeight: 600 }, children: n.code }),
-              /* @__PURE__ */ e.jsx("div", { style: { color: "var(--muted-foreground)" }, children: [n.product, n.variant].filter(Boolean).join(" · ") }),
-              !n.available && /* @__PURE__ */ e.jsx("div", { style: { color: u.late }, children: n.condition === "good" ? "Inactive" : n.condition })
-            ] }),
-            i.map((c) => /* @__PURE__ */ e.jsx(O, { unit: n, date: c }, c))
-          ] }, n.id))
-        ] })
-      ] }) }),
-      m > 1 && /* @__PURE__ */ e.jsxs("div", { style: { display: "flex", gap: 8, justifyContent: "flex-end", alignItems: "center", marginTop: 12 }, children: [
-        /* @__PURE__ */ e.jsx(a.Button, { variant: "outline", size: "sm", disabled: r.page <= 1, onClick: () => l({ page: r.page - 1 }), children: "Previous" }),
-        /* @__PURE__ */ e.jsxs("span", { children: [
-          r.page,
-          " / ",
-          m
+const f = { to_pick_up: "warning", out: "success", late: "destructive", returned: "secondary", block: "outline" }, g = (n) => n.kind === "block" ? "block" : n.stage ?? "to_pick_up", N = (n, s) => n === s ? t.formatDate(n) : `${t.formatDate(n)} – ${t.formatDate(s)}`, E = (n) => c("Rest days until :date", { date: t.formatDate(p(n.free, -1)) });
+function V({ branches: n, locationLabel: s, filters: a, dates: r, today: u, total: l, perPage: d, units: o, stages: h }) {
+  t.useBreadcrumbs([{ label: c("Rentals") }, { label: c("Calendar") }]);
+  const y = U("rental/calendar"), m = (i) => x.router.get(y, { ...a, ...i }, { preserveState: !0, preserveScroll: !0, replace: !0 }), v = { ...Object.fromEntries(Object.entries(h).map(([i, j]) => [i, c(j)])), block: c("Blocked") }, w = Math.max(1, Math.ceil(l / d)), b = (a.page - 1) * d + 1, T = (i) => i < 1 || i > w ? null : `${y}?${new URLSearchParams(Object.entries({ ...a, page: i }).map(([j, O]) => [j, String(O)]))}`;
+  return /* @__PURE__ */ e.jsxs("div", { className: "rental-calendar", children: [
+    /* @__PURE__ */ e.jsx(x.Head, { title: c("Calendar") }),
+    /* @__PURE__ */ e.jsx(t.PageHeader, { title: c("Calendar"), description: c("Each unit's rentals, blocked dates and rest days. Choose a rental to open its order.") }),
+    /* @__PURE__ */ e.jsxs(t.Tabs, { value: String(a.days), onValueChange: (i) => m({ days: Number(i) }), activationMode: "manual", className: "rental-body", children: [
+      /* @__PURE__ */ e.jsxs("div", { className: "rental-toolbar", children: [
+        /* @__PURE__ */ e.jsx(t.Button, { variant: "outline", size: "icon", "aria-label": c("Previous :days days", { days: a.days }), onClick: () => m({ from: p(a.from, -a.days) }), children: /* @__PURE__ */ e.jsx(D, { d: "m15 18-6-6 6-6" }) }),
+        /* @__PURE__ */ e.jsx(t.Button, { variant: "outline", onClick: () => m({ from: u }), children: c("Today") }),
+        /* @__PURE__ */ e.jsx(t.Button, { variant: "outline", size: "icon", "aria-label": c("Next :days days", { days: a.days }), onClick: () => m({ from: p(a.from, a.days) }), children: /* @__PURE__ */ e.jsx(D, { d: "m9 18 6-6-6-6" }) }),
+        /* @__PURE__ */ e.jsx(t.TabsList, { "aria-label": c("Days shown"), children: [7, 14, 28].map((i) => /* @__PURE__ */ e.jsx(t.TabsTrigger, { value: String(i), children: c(":days days", { days: i }) }, i)) }),
+        /* @__PURE__ */ e.jsxs(t.Select, { value: String(a.branch), onValueChange: (i) => m({ branch: Number(i), page: 1 }), children: [
+          /* @__PURE__ */ e.jsx(t.SelectTrigger, { className: "rental-location", "aria-label": s, children: /* @__PURE__ */ e.jsx(t.SelectValue, {}) }),
+          /* @__PURE__ */ e.jsx(t.SelectContent, { children: n.map((i) => /* @__PURE__ */ e.jsx(t.SelectItem, { value: String(i.id), children: i.name }, i.id)) })
         ] }),
-        /* @__PURE__ */ e.jsx(a.Button, { variant: "outline", size: "sm", disabled: r.page >= m, onClick: () => l({ page: r.page + 1 }), children: "Next" })
-      ] })
-    ] }) })
+        /* @__PURE__ */ e.jsx(t.SearchInput, { value: a.search, onSearch: (i) => m({ search: i, page: 1 }), placeholder: c("Unit code, SKU or size"), "aria-label": c("Search units") })
+      ] }),
+      /* @__PURE__ */ e.jsx(t.TabsContent, { value: String(a.days), children: /* @__PURE__ */ e.jsxs(t.Card, { className: "rental-card", children: [
+        /* @__PURE__ */ e.jsxs("div", { className: "rental-top", children: [
+          /* @__PURE__ */ e.jsx("p", { className: "rental-range", "aria-live": "polite", children: N(r[0], r[r.length - 1]) }),
+          /* @__PURE__ */ e.jsxs("div", { className: "rental-legend", children: [
+            Object.entries(v).map(([i, j]) => /* @__PURE__ */ e.jsx(t.Badge, { variant: f[i], children: j }, i)),
+            /* @__PURE__ */ e.jsx("span", { className: "rental-rest", children: c("Rest days") })
+          ] })
+        ] }),
+        o.length === 0 ? /* @__PURE__ */ e.jsx("div", { className: "rental-empty", children: a.search !== "" ? /* @__PURE__ */ e.jsx(t.NothingMatches, { onClear: () => m({ search: "", page: 1 }) }) : c("No units here yet.") }) : /* @__PURE__ */ e.jsxs(e.Fragment, { children: [
+          /* @__PURE__ */ e.jsx(_, { units: o, dates: r, today: u, words: v }),
+          /* @__PURE__ */ e.jsx(z, { units: o, words: v })
+        ] }),
+        l > 0 && /* @__PURE__ */ e.jsx(
+          t.ListFooter,
+          {
+            from: o.length > 0 ? b : null,
+            to: o.length > 0 ? b + o.length - 1 : null,
+            total: l,
+            page: a.page,
+            pages: w,
+            prevUrl: T(a.page - 1),
+            nextUrl: T(a.page + 1)
+          }
+        )
+      ] }) })
+    ] })
   ] });
 }
-const v = { position: "sticky", left: 0, zIndex: 1 };
-function b({ color: t, label: r, striped: i = !1 }) {
-  return /* @__PURE__ */ e.jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: 4 }, children: [
-    /* @__PURE__ */ e.jsx("span", { style: { width: 12, height: 12, borderRadius: 3, background: i ? T : t } }),
-    r
+function _({ units: n, dates: s, today: a, words: r }) {
+  const u = document.documentElement.lang || void 0;
+  return /* @__PURE__ */ e.jsx("div", { className: "rental-scroll", children: /* @__PURE__ */ e.jsxs("table", { className: "rental-grid", style: { "--rental-days": s.length }, children: [
+    /* @__PURE__ */ e.jsx("thead", { children: /* @__PURE__ */ e.jsxs("tr", { children: [
+      /* @__PURE__ */ e.jsx("th", { scope: "col", className: "rental-unit", children: c("Unit") }),
+      s.map((l) => /* @__PURE__ */ e.jsxs("th", { scope: "col", "aria-current": l === a ? "date" : void 0, children: [
+        /* @__PURE__ */ e.jsxs("span", { className: "rental-sr", children: [
+          C(l, u),
+          ", ",
+          t.formatDate(l)
+        ] }),
+        /* @__PURE__ */ e.jsxs("span", { "aria-hidden": !0, children: [
+          C(l, u),
+          /* @__PURE__ */ e.jsx("br", {}),
+          Number(l.slice(8))
+        ] })
+      ] }, l))
+    ] }) }),
+    /* @__PURE__ */ e.jsx("tbody", { children: n.map((l) => /* @__PURE__ */ e.jsxs("tr", { children: [
+      /* @__PURE__ */ e.jsx("th", { scope: "row", className: "rental-unit", children: /* @__PURE__ */ e.jsx(L, { unit: l }) }),
+      I(l.bookings, s).map((d) => /* @__PURE__ */ e.jsx("td", { colSpan: d.days, className: l.available ? void 0 : "rental-off", children: d.booking && /* @__PURE__ */ e.jsx(P, { unit: l, segment: d, booking: d.booking, words: r }) }, d.date))
+    ] }, l.id)) })
+  ] }) });
+}
+function P({ unit: n, segment: s, booking: a, words: r }) {
+  if (s.rest) {
+    const h = `${E(a)}, ${a.label}`;
+    return /* @__PURE__ */ e.jsxs("div", { className: "rental-rest", title: h, children: [
+      /* @__PURE__ */ e.jsx("span", { className: "rental-sr", children: h }),
+      /* @__PURE__ */ e.jsx("span", { "aria-hidden": !0, children: c("Rest days") })
+    ] });
+  }
+  const u = r[g(a)], l = [.../* @__PURE__ */ new Set([a.label, u])].concat(N(a.start, a.end), n.code).join(", "), d = /* @__PURE__ */ e.jsxs(e.Fragment, { children: [
+    /* @__PURE__ */ e.jsx("span", { className: "rental-sr", children: l }),
+    /* @__PURE__ */ e.jsx("span", { "aria-hidden": !0, children: a.label }),
+    a.label !== u && /* @__PURE__ */ e.jsx("span", { "aria-hidden": !0, children: u })
+  ] }), o = {
+    className: "rental-bar",
+    title: l,
+    "data-began": a.start < s.date ? "" : void 0,
+    "data-goes-on": a.until > p(s.date, s.days - 1) ? "" : void 0
+  };
+  return /* @__PURE__ */ e.jsx(t.Badge, { asChild: !0, variant: f[g(a)], children: a.href ? /* @__PURE__ */ e.jsx(x.Link, { href: a.href, ...o, children: d }) : /* @__PURE__ */ e.jsx("div", { ...o, children: d }) });
+}
+function z({ units: n, words: s }) {
+  return /* @__PURE__ */ e.jsx("ul", { className: "rental-list", children: n.map((a) => /* @__PURE__ */ e.jsxs("li", { children: [
+    /* @__PURE__ */ e.jsx(L, { unit: a }),
+    a.bookings.length === 0 && /* @__PURE__ */ e.jsx("p", { className: "rental-muted", children: c("Nothing on these days.") }),
+    a.bookings.length > 0 && /* @__PURE__ */ e.jsx("ul", { children: a.bookings.map((r) => /* @__PURE__ */ e.jsxs("li", { children: [
+      /* @__PURE__ */ e.jsxs("div", { children: [
+        r.href ? /* @__PURE__ */ e.jsx(x.Link, { href: r.href, className: "rental-link", children: r.label }) : r.label,
+        /* @__PURE__ */ e.jsx("p", { className: "rental-muted", children: N(r.start, r.end) }),
+        p(r.until, 1) < r.free && /* @__PURE__ */ e.jsx("p", { className: "rental-muted", children: E(r) })
+      ] }),
+      /* @__PURE__ */ e.jsx(t.Badge, { variant: f[g(r)], children: s[g(r)] })
+    ] }, r.id)) })
+  ] }, a.id)) });
+}
+function L({ unit: n }) {
+  const s = n.condition === "good" ? c("Inactive") : { repair: c("Needs repair"), retired: c("Retired") }[n.condition] ?? n.condition;
+  return /* @__PURE__ */ e.jsxs("div", { className: "rental-name", children: [
+    /* @__PURE__ */ e.jsx(x.Link, { href: U(`rental/units/${n.id}/edit`), className: "rental-link", children: n.code }),
+    /* @__PURE__ */ e.jsx("span", { className: "rental-muted", children: [n.product, n.variant].filter(Boolean).join(" · ") }),
+    !n.available && /* @__PURE__ */ e.jsx(t.Badge, { variant: n.condition === "repair" ? "warning" : "secondary", children: s })
   ] });
 }
-const T = "repeating-linear-gradient(45deg, var(--muted), var(--muted) 3px, var(--border) 3px, var(--border) 6px)";
-function O({ unit: t, date: r }) {
-  const i = E(t, r), o = { borderTop: "1px solid var(--border)", borderLeft: "1px solid var(--border)", height: 34, padding: 0 };
-  if (i === null) return /* @__PURE__ */ e.jsx("td", { style: { ...o, background: t.available ? void 0 : "var(--muted)" } });
-  const { booking: s, rest: d } = i, h = s.kind === "block" ? u.block : u[s.stage ?? "to_pick_up"], x = `${s.label}
-${s.start} – ${s.end}${d ? " (rest days)" : ""}`, p = r === s.start, g = /* @__PURE__ */ e.jsx("div", { title: x, style: { height: "100%", background: d ? T : h, color: "#fff", overflow: "hidden", whiteSpace: "nowrap", fontSize: 11, padding: "0 3px", lineHeight: "34px" }, children: p && !d ? s.label : "" });
-  return /* @__PURE__ */ e.jsx("td", { style: o, children: s.href && !d ? /* @__PURE__ */ e.jsx("a", { href: s.href, children: g }) : g });
+function D({ d: n }) {
+  return /* @__PURE__ */ e.jsx("svg", { "aria-hidden": !0, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", children: /* @__PURE__ */ e.jsx("path", { d: n }) });
 }
-B({ pages: { "Rental/Calendar": I } });
+k({ pages: { "Rental/Calendar": V } });
