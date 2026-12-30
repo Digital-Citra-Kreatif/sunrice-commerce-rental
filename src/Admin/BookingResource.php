@@ -100,7 +100,7 @@ final class BookingResource extends Resource
                 Column::make('location')->label(Wording::label())->state(fn (Model $b) => $b instanceof Booking ? ($b->unit->location->name ?? '') : ''),
                 Column::make('starts_on')->label('Pickup')->date()->sortable(),
                 Column::make('ends_on')->label('Return')->date()->sortable(),
-                Column::make('stage')->label('Status')->badge()->state(fn (Model $b) => $b instanceof Booking ? self::STAGES[$b->stage()] : ''),
+                Column::make('stage')->label('Status')->badge()->state(fn (Model $b) => $b instanceof Booking ? __(self::STAGES[$b->stage()]) : ''),
             ])
             ->filters([
                 Filter::make('day')->label('Day')->options(['pickups' => 'Pickups today', 'returns' => 'Returns today'])

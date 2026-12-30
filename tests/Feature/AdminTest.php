@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Sunrice\CommerceRental\Actions\MoveUnit;
+use Sunrice\CommerceRental\Admin\BookingResource;
 use Sunrice\CommerceRental\Availability;
 use Sunrice\CommerceRental\Models\Booking;
 use Sunrice\CommerceRental\Models\Transfer;
@@ -118,4 +119,32 @@ it('draws the calendar of a location with bookings, blocks and rest days', funct
         ->where('units.0.bookings.0.stage', 'to_pick_up'));
 
     $this->get('/admin/rental/calendar?search=NOPE')->assertInertia(fn ($page) => $page->where('total', 0));
+});
+
+it('keeps a rental on the calendar until it is back, however late', function () {
+    $booking = Booking::query()->create(['unit_id' => $this->unit->id, 'kind' => Booking::ORDER, 'status' => Booking::ACTIVE, 'picked_up_at' => now()->subDays(20),
+        'starts_on' => today()->subDays(20), 'ends_on' => today()->subDays(18), 'available_from' => today()->subDays(15), 'buffer_days' => 2]);
+    actingAsSuperAdmin();
+
+    $this->get('/admin/rental/calendar')->assertInertia(fn ($page) => $page
+        ->where('units.0.bookings.0.stage', 'late')
+        ->where('units.0.bookings.0.end', $booking->ends_on->toDateString())
+        ->where('units.0.bookings.0.until', today()->toDateString()));
+    // It is expected back any moment: later days are free.
+    $this->get('/admin/rental/calendar?from='.today()->addDay()->toDateString())->assertInertia(fn ($page) => $page->has('units.0.bookings', 0));
+
+    $booking->update(['returned_at' => now()]);
+    $this->get('/admin/rental/calendar')->assertInertia(fn ($page) => $page->has('units.0.bookings', 0));
+});
+
+it('has an Indonesian line for every word of the calendar', function () {
+    $lines = json_decode((string) file_get_contents(__DIR__.'/../../resources/lang/id.json'), true, flags: JSON_THROW_ON_ERROR);
+    preg_match_all("/\\bt\\('((?:[^'\\\\]|\\\\.)+)'/", (string) file_get_contents(__DIR__.'/../../resources/js/Calendar.tsx'), $found);
+    $words = [...array_map(stripslashes(...), $found[1]), ...array_values(BookingResource::STAGES)];
+
+    // "Today" is the panel's own.
+    expect(count($words))->toBeGreaterThan(20)->and(array_diff($words, array_keys($lines), ['Today']))->toBe([]);
+
+    app()->setLocale('id');
+    expect(__('To pick up'))->toBe('Belum diambil');
 });

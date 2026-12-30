@@ -53,6 +53,6 @@ final class RentalPlugin extends BasePlugin
         });
         $panel->bundle(PluginBundle::make(self::ID)->named('Sunrice Commerce Rental')
             ->publishedFrom(dirname(__DIR__).'/dist', public_path('vendor/commerce-rental'))
-            ->module('admin.js')->pages('Rental/'));
+            ->module('admin.js')->style('admin.css')->pages('Rental/'));
     }
 }

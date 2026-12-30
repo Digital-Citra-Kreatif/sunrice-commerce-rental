@@ -6,6 +6,21 @@
   together and register Account before Commerce, then Multi-Locations and Rental.
   Checkouts use the signed-in shopper’s account.
 
+### Rentals → Calendar
+
+- The arrows land on the right day in every time zone. East of UTC they were a day early.
+- 14 and 28 days share the width of the screen. When a screen is too narrow for them, the days
+  scroll inside the calendar and the unit names stay in view.
+- On phones and tablets it is a list: each unit with its rentals, blocked dates and rest days.
+- A rental is one link with its order, customer and status, also when it began before the days
+  shown. Screen readers hear its dates and unit too, and the arrows and the search have names.
+- A rental that isn't back yet stays on the calendar as Late through today. It used to turn into
+  rest days and then disappear.
+- It uses the panel's controls, status colours and dark mode, says which dates it shows, and is
+  in Indonesian when the panel is.
+- Requires Admin `^0.8.31`. The calendar now has a stylesheet: run `php artisan sunrice:assets`
+  after updating.
+
 ## 0.1.0 (2026-11-21)
 
 Needs Sunrice Commerce 0.4 (`sunrice/commerce` `^0.4`) and Sunrice Commerce Multi-locations 0.1
