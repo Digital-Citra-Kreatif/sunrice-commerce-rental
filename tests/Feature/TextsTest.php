@@ -78,6 +78,12 @@ it('uses no text that the other packages give two meanings', function () {
     expect(array_values(array_filter(panelTexts(), fn (string $text): bool => $meanings($text) > 1)))->toBe([]);
 });
 
+it('names the physical condition of the returned item separately from a rule condition', function () {
+    expect(panelTexts())->toContain('Item condition')->not->toContain('Condition')
+        ->and($this->ours)->not->toHaveKey('Condition')
+        ->and($this->ours['Item condition'])->toBe('Kondisi barang');
+});
+
 it('says pickup and return days as days, not as the store\'s own pickup and returned products', function () {
     rentalStore(jakartaUnits: 1);
     $unit = Unit::query()->firstOrFail();

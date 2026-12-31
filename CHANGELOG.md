@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+After updating, run `php artisan sunrice:assets`.
+
+- Returned bookings and rental units now show **Item condition** (**Kondisi barang**) so the label
+  stays clear even when another plugin translates “Condition” as a rule.
+
 ## 0.2.2 (2026-12-31)
 
 Needs Admin `^0.8.33`. After updating, run `php artisan sunrice:assets`.

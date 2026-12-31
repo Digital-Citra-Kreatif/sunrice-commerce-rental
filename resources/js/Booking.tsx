@@ -63,7 +63,7 @@ export default function BookingPage({ booking, locationLabel, stages, returnCond
                         <Fact label={t('Return day')}>{formatDate(booking.end)}</Fact>
                         <Fact label={t('Picked up at')}>{booking.pickedUpAt && formatDateTime(booking.pickedUpAt)}</Fact>
                         <Fact label={t('Returned at')}>{booking.returnedAt && formatDateTime(booking.returnedAt)}</Fact>
-                        {booking.condition && <Fact label={t('Condition')}>{booking.condition === 'good' ? t('Good') : t(returnConditions[booking.condition] ?? booking.condition)}</Fact>}
+                        {booking.condition && <Fact label={t('Item condition')}>{booking.condition === 'good' ? t('Good') : t(returnConditions[booking.condition] ?? booking.condition)}</Fact>}
                         {booking.note && <Fact label={t('Note')}>{booking.note}</Fact>}
                     </dl>
                 </CardContent>

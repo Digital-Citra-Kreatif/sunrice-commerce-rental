@@ -87,7 +87,7 @@ final class UnitResource extends Resource
                     ->title(fn (Model $v) => $v instanceof Variant ? trim(($v->sku ?? '').' · '.$v->title, ' ·') : '')->searchColumns('sku', 'title'),
                 BelongsToSelect::make('location')->label(Wording::label())->required()->title('name')->onlyOnCreate()
                     ->help('To move it later, use Move in the list: the move is recorded.'),
-                Select::make('condition')->options(self::CONDITIONS)->required()->default('good'),
+                Select::make('condition')->label('Item condition')->options(self::CONDITIONS)->required()->default('good'),
                 Toggle::make('active')->default(true)->help('Inactive units are never booked.'),
                 Textarea::make('note')->rows(3)->maxLength(1000)->span(2),
             ]),
@@ -102,12 +102,12 @@ final class UnitResource extends Resource
                 Column::make('variant.sku')->label('SKU'),
                 Column::make('variant.title')->label('Variant'),
                 Column::make('location.name')->label(Wording::label()),
-                Column::make('condition')->badge()->format(fn (?string $c) => __(self::CONDITIONS[$c ?? ''] ?? (string) $c)),
+                Column::make('condition')->label('Item condition')->badge()->format(fn (?string $c) => __(self::CONDITIONS[$c ?? ''] ?? (string) $c)),
                 Column::make('active')->boolean(),
             ])
             ->filters([
                 Filter::make('location_id')->label(Wording::label())->options(fn () => app(Locations::class)->all()->pluck('name', 'id')->all()),
-                Filter::make('condition')->options(self::CONDITIONS),
+                Filter::make('condition')->label('Item condition')->options(self::CONDITIONS),
                 Filter::make('active')->boolean(),
             ])
             ->actions([
