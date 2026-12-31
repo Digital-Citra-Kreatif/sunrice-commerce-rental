@@ -1,5 +1,48 @@
 # Changelog
 
+## Unreleased
+
+Needs Admin `^0.8.32`. After updating, run `php artisan sunrice:assets`. There are no migrations.
+
+### Bookings, units and settings
+
+- A booking has a page of its own to read, with its status in colour and the next step as its button:
+  Mark as picked up, Mark as returned or Change dates. There is no Save over fields that can't be
+  changed. Change dates starts with the booking's own days. Who may only see bookings can open it too.
+- Bookings can be filtered by Waiting for unit. To pick up no longer includes them.
+- A unit is called by its code and a booking by its order and customer, in titles, questions and the
+  activity log. A unit's bookings to come show the order number and the customer.
+- Settings → Store → Rentals shows the values that apply until you save others. Prices and rules stay
+  the same.
+- When two of the staff change dates, move a unit, or mark it picked up or returned at the same moment,
+  the second change waits and is tried again. If that doesn't help, staff read that a colleague changed
+  it just now, instead of a server error. A rental can't be marked as returned twice.
+
+### Indonesian
+
+- Every rental screen, setting, email name and report is in Indonesian too, with dates in the language of
+  the panel. Pickup and return days have words of their own, apart from the store's own pickup and
+  returned products.
+
+### Calendar with the keyboard
+
+- The Tab key goes to the calendar once. From there the arrow keys, Home and End reach every unit,
+  booking, block, rest day and free day, and Enter opens the booking's order. What is cut off shows in
+  full on focus, as on hover.
+- Blocked dates open their form, for who may change them.
+
+### Item instead of dress
+
+- The screens, the product page, the cart and the emails say item ("barang") instead of dress. To keep
+  another word, publish the texts with `php artisan vendor:publish --tag=commerce-rental-translations`
+  and change them in `lang/vendor/commerce-rental`.
+
+### Product page
+
+- Rent now can't be used while the chosen dates are not available, as Add to cart.
+- With a rental package, the return day in the form is right in every time zone. East of UTC it showed
+  a day early.
+
 ## 0.2.0 (2026-12-30)
 
 **Before you update**, mark every rental that came back as Returned (Rentals → Bookings).

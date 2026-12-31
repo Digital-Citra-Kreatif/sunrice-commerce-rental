@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Sunrice\CommerceRental\Actions;
 
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Sunrice\Commerce\Orders\Actor;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\Timeline;
@@ -15,7 +14,7 @@ use Sunrice\CommerceRental\RentalException;
 
 /**
  * The unit came back. Late, its rest days start from the day it came back
- * (so the next rental isn't handed a dress still being cleaned); the
+ * (so the next rental isn't handed an item still being cleaned); the
  * returned result says which later bookings that now clashes with. In
  * repair, the unit stays out of bookings until staff mark it good again.
  */
@@ -24,14 +23,11 @@ class RecordReturn
     /** @return array<int, Booking> later bookings of the unit that the late return now overlaps */
     public function handle(Booking $booking, Actor $actor, string $condition = 'good', ?string $note = null): array
     {
-        if ($booking->kind !== Booking::ORDER || $booking->status !== Booking::ACTIVE) {
-            throw new RentalException(__('commerce-rental::rental.ops.not_active'));
-        }
-        if ($booking->returned_at !== null) {
-            throw new RentalException(__('commerce-rental::rental.ops.already_returned'));
-        }
-
-        return DB::transaction(function () use ($booking, $actor, $condition, $note): array {
+        return StaffChange::to($booking, function () use ($booking, $actor, $condition, $note): array {
+            $booking = StaffChange::lockBooking($booking);
+            if ($booking->returned_at !== null) {
+                throw new RentalException(__('commerce-rental::rental.ops.already_returned'));
+            }
             $today = CarbonImmutable::today();
             $lateFrom = $today->addDays(1 + $booking->buffer_days);
             $attributes = ['returned_at' => now(), 'picked_up_at' => $booking->picked_up_at ?? now(), 'return_condition' => $condition, 'return_note' => $note ?: null];
@@ -44,7 +40,7 @@ class RecordReturn
             }
             $clashes = Booking::query()->where('unit_id', $booking->unit_id)->whereKeyNot($booking->id)->where('status', Booking::ACTIVE)
                 ->whereDate('starts_on', '<', $booking->available_from->toDateString())->whereDate('starts_on', '>=', $today->toDateString())
-                ->orderBy('starts_on')->get()->all();
+                ->orderBy('starts_on')->lockForUpdate()->get()->all(); // with a lock, as Availability::taken()
             $order = Order::query()->find($booking->order_id);
             if ($order !== null) {
                 app(Timeline::class)->record($order, 'note', __('commerce-rental::rental.ops.timeline_returned', [
@@ -52,7 +48,7 @@ class RecordReturn
                 ]).($note ? " — {$note}" : ''), ['booking_id' => $booking->id], $actor);
             }
 
-            return $clashes;
+            return [$booking, $clashes];
         });
     }
 }

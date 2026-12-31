@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
+use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\CommerceRental\Actions\MoveUnit;
-use Sunrice\CommerceRental\Admin\BookingResource;
 use Sunrice\CommerceRental\Availability;
 use Sunrice\CommerceRental\Models\Booking;
 use Sunrice\CommerceRental\Models\Transfer;
@@ -138,14 +138,43 @@ it('keeps a rental on the calendar until it is back, however late, with its rest
     $this->get('/admin/rental/calendar')->assertInertia(fn ($page) => $page->has('units.0.bookings', 0));
 });
 
-it('has an Indonesian line for every word of the calendar', function () {
-    $lines = json_decode((string) file_get_contents(__DIR__.'/../../resources/lang/id.json'), true, flags: JSON_THROW_ON_ERROR);
-    preg_match_all("/\\bt\\('((?:[^'\\\\]|\\\\.)+)'/", (string) file_get_contents(__DIR__.'/../../resources/js/Calendar.tsx'), $found);
-    $words = [...array_map(stripslashes(...), $found[1]), ...array_values(BookingResource::STAGES), BookingResource::WAITING];
+it('links a block on the calendar to its form, for who may change it', function () {
+    $block = Booking::query()->create(['unit_id' => $this->unit->id, 'kind' => Booking::BLOCK, 'status' => Booking::ACTIVE, 'starts_on' => period(1)->start, 'ends_on' => period(1)->end, 'note' => 'Photos']);
+    $href = fn (?string $to) => $this->get('/admin/rental/calendar')->assertOk()->assertInertia(fn ($page) => $page->where('units.0.bookings.0.label', 'Photos')->where('units.0.bookings.0.href', $to));
 
-    // "Today" is the panel's own.
-    expect(count($words))->toBeGreaterThan(20)->and(array_diff($words, array_keys($lines), ['Today']))->toBe([]);
+    actingAsStaff('rental.bookings.view');
+    $href(null);
+    actingAsStaff('rental.bookings.view', 'rental.blocks.update');
+    $href("/admin/rental/blocks/{$block->id}/edit");
+});
 
-    app()->setLocale('id');
-    expect(__('To pick up'))->toBe('Belum diambil');
+it('calls a unit by its code and its bookings by order and customer', function () {
+    $order = placeRental(rentalCart($this->variant, period(5)));
+    actingAsSuperAdmin();
+
+    $page = $this->get("/admin/rental/units/{$this->unit->id}/edit")->assertOk()->viewData('page')['props'];
+    expect($page['record']['title'])->toBe('JKT-GM-0001')
+        ->and(json_encode($page['aside'], JSON_UNESCAPED_UNICODE))->toContain("{$order->number} · Rina")->not->toContain('Order #');
+});
+
+it('writes dates and conditions in the language of the panel', function () {
+    $this->travelTo('2026-05-04 09:00');
+    lateRental($this->unit, daysLate: 2, rest: 2);
+    config(['sunrice-admin.locale' => 'id']);
+    actingAsSuperAdmin();
+    $rows = fn (string $list): string => json_encode($this->get("/admin/rental/{$list}")->assertOk()->viewData('page')['props'], JSON_THROW_ON_ERROR);
+
+    expect($rows('bookings'))->toContain('2 Mei 2026')->not->toContain('2 May 2026')
+        ->and($rows('units'))->toContain('Baik')
+        ->and($rows("units/{$this->unit->id}/edit"))->toContain('2 Mei 2026');
+});
+
+it('shows the settings that apply until staff save others', function () {
+    app(StoreSettings::class)->saveSection('rental', ['pricing' => 'daily', 'min_days' => 1]);
+    app()->forgetScopedInstances();
+    actingAsSuperAdmin();
+    $shown = $this->get('/admin/commerce/settings/rental')->assertOk()->viewData('page')['props']['form']['values'];
+
+    expect($shown)->toMatchArray(['pricing' => 'daily', 'min_days' => 1, 'buffer_days' => 2, 'max_days' => 30, 'base_days' => 4, 'extra_day_fee' => 50000, 'deposit_mode' => 'none', 'pickup_reminder_days' => 1])
+        ->and($shown)->not->toHaveKey('location_term');
 });

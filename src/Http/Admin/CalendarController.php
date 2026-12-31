@@ -14,6 +14,7 @@ use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\CommerceMultiLocations\Locations;
 use Sunrice\CommerceMultiLocations\Models\Location;
 use Sunrice\CommerceRental\Admin\BookingResource;
+use Sunrice\CommerceRental\Admin\UnitResource;
 use Sunrice\CommerceRental\Models\Booking;
 use Sunrice\CommerceRental\Models\Unit;
 use Sunrice\CommerceRental\RentalPeriod;
@@ -53,7 +54,9 @@ class CalendarController
         $titles = ProductTitles::for($variants->pluck('product_id')->map(fn ($id) => (int) $id)->unique()->values()->all());
         $bookings = Booking::query()->whereIn('unit_id', $units->pluck('id'))
             ->overlapping(new RentalPeriod($from, $to, $locationId), 0)
-            ->with(['order:id,number,customer_name', 'lateOnUnit'])->orderBy('starts_on')->get()->groupBy('unit_id');
+            ->with(['order:id,number,quote_number,customer_name', 'lateOnUnit'])->orderBy('starts_on')->get()->groupBy('unit_id');
+
+        $editsBlocks = (bool) $request->user()?->can('rental.blocks.update');
 
         return Inertia::render('Rental/Calendar', [
             'branches' => $locations->map(fn (Location $l) => ['id' => $l->id, 'name' => $l->name])->values(),
@@ -63,7 +66,7 @@ class CalendarController
             'today' => $today->toDateString(),
             'total' => $total,
             'perPage' => self::PER_PAGE,
-            'units' => $units->map(function (Unit $unit) use ($variants, $titles, $bookings, $today): array {
+            'units' => $units->map(function (Unit $unit) use ($variants, $titles, $bookings, $today, $editsBlocks): array {
                 $variant = $variants[$unit->variant_id] ?? null;
 
                 return [
@@ -73,13 +76,17 @@ class CalendarController
                         'id' => $b->id, 'kind' => $b->kind, 'start' => $b->starts_on->toDateString(), 'end' => $b->ends_on->toDateString(),
                         'until' => ($b->stage() === 'late' ? $today : $b->ends_on)->toDateString(),
                         'free' => $b->freeFrom()->toDateString(),
-                        'stage' => $b->kind === Booking::ORDER ? ($b->isWaiting() ? 'waiting' : $b->stage()) : null,
-                        'label' => $b->kind === Booking::ORDER ? trim(($b->order->number ?? '#'.$b->order_id).' · '.($b->order->customer_name ?? '')) : ($b->note ?: __('Blocked')),
-                        'href' => $b->kind === Booking::ORDER && $b->order_id ? route('sunrice.admin.commerce.orders.show', $b->order_id, false) : null,
+                        'stage' => $b->kind === Booking::ORDER ? $b->status() : null,
+                        'label' => $b->kind === Booking::ORDER ? $b->orderLabel() : ($b->note ?: __('Blocked')),
+                        'href' => match (true) {
+                            $b->kind === Booking::BLOCK => $editsBlocks ? route('sunrice.admin.rental.blocks.edit', $b->id, false) : null,
+                            default => $b->order_id ? route('sunrice.admin.commerce.orders.show', $b->order_id, false) : null,
+                        },
                     ])->values()->all(),
                 ];
             })->values(),
-            'stages' => [...BookingResource::STAGES, 'waiting' => BookingResource::WAITING],
+            'stages' => BookingResource::STAGES,
+            'conditions' => UnitResource::CONDITIONS,
         ]);
     }
 }

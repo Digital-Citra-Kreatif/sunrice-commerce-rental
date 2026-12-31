@@ -14,6 +14,7 @@ use Sunrice\CommerceMultiLocations\MultiLocationsPlugin;
 use Sunrice\CommerceRental\Admin\BlockResource;
 use Sunrice\CommerceRental\Admin\BookingResource;
 use Sunrice\CommerceRental\Admin\UnitResource;
+use Sunrice\CommerceRental\Http\Admin\BookingController;
 use Sunrice\CommerceRental\Http\Admin\CalendarController;
 
 /**
@@ -45,11 +46,13 @@ final class RentalPlugin extends BasePlugin
     public function register(Panel $panel): void
     {
         $panel->resources(BookingResource::class, UnitResource::class, BlockResource::class);
-        // Rentals → Calendar: a React page (resources/js/admin.tsx, built to dist/).
+        // Rentals → Calendar and a booking's page: React pages (resources/js/admin.tsx, built to dist/).
         $panel->navigation(NavigationItem::make('rental.calendar')->label('Calendar')->url('rental/calendar')->icon('calendar-days')
             ->group('Rentals')->sort(5)->permission('rental.bookings.view'));
         $panel->routes(function (): void {
             Route::get('rental/calendar', CalendarController::class)->name('rental.calendar')->middleware('can:rental.bookings.view');
+            // In place of the resource's edit form, at its address: links to a booking (the activity log's too) open this page.
+            Route::get('rental/bookings/{record}/edit', BookingController::class)->name('rental.bookings.edit')->middleware('can:rental.bookings.view');
         });
         $panel->bundle(PluginBundle::make(self::ID)->named('Sunrice Commerce Rental')
             ->publishedFrom(dirname(__DIR__).'/dist', public_path('vendor/commerce-rental'))

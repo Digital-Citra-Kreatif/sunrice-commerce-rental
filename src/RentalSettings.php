@@ -58,6 +58,17 @@ class RentalSettings
         return $key === null ? null : ($this->packages()[$key] ?? null);
     }
 
+    /**
+     * The defaults of config/commerce-rental.php, by setting: the settings
+     * page shows them (as commerce.defaults.rental) until staff save others.
+     *
+     * @return array<string, mixed>
+     */
+    public static function defaults(): array
+    {
+        return array_intersect_key((array) config('commerce-rental'), array_flip(array_column(self::fields(), 'handle')));
+    }
+
     public static function section(): SettingsSection
     {
         return new SettingsSection('rental', 'Rentals', fn () => self::fields(), feature: 'rental', permission: 'commerce.settings.checkout', position: 35);
@@ -100,11 +111,11 @@ class RentalSettings
             ['handle' => 'deposit_mode', 'section' => 'Deposit', 'type' => 'select', 'label' => 'Deposit at checkout', 'config' => ['options' => [
                 ['value' => self::DEPOSIT_NONE, 'label' => 'None: pay in full'],
                 ['value' => self::DEPOSIT_PERCENT, 'label' => 'A percentage of the order'],
-                ['value' => self::DEPOSIT_FIXED, 'label' => 'A fixed amount per dress'],
+                ['value' => self::DEPOSIT_FIXED, 'label' => 'A fixed amount per item'],
             ]]],
             ['handle' => 'deposit_percent', 'section' => 'Deposit', 'width' => 50, 'type' => 'number', 'label' => 'Deposit (%)', 'condition' => $deposit(self::DEPOSIT_PERCENT),
                 'config' => ['min' => 1, 'max' => 99], 'validation' => ['integer', 'min:1', 'max:99']],
-            ['handle' => 'deposit_fixed', 'section' => 'Deposit', 'width' => 50, 'type' => 'commerce_money', 'label' => 'Deposit per dress', 'condition' => $deposit(self::DEPOSIT_FIXED)],
+            ['handle' => 'deposit_fixed', 'section' => 'Deposit', 'width' => 50, 'type' => 'commerce_money', 'label' => 'Deposit per item', 'condition' => $deposit(self::DEPOSIT_FIXED)],
             ['handle' => 'balance_days_before', 'section' => 'Deposit', 'width' => 50, 'type' => 'number', 'label' => 'Balance due (days before pickup)',
                 'instructions' => 'Closer to the pickup day than this, the order is paid in full. The reminder is in Checkout settings.', 'config' => ['min' => 0, 'max' => 60], 'validation' => ['integer']],
         ];

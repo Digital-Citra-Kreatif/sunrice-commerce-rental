@@ -12,7 +12,7 @@ use Sunrice\CommerceRental\RentalSettings;
 
 /**
  * The deposit for a cart with rentals (Settings → Rentals → Deposit): a
- * percentage of the total or a fixed amount per dress, the balance due
+ * percentage of the total or a fixed amount per item, the balance due
  * balance_days_before the first pickup day. When that day is today or
  * already past, there's no deposit: the order is paid in full.
  */
@@ -30,14 +30,14 @@ class RentalDeposit implements CalculationStage
             return;
         }
         $first = null;
-        $dresses = 0;
+        $items = 0;
         foreach ($state->lines as $line) {
             $period = RentalPeriod::fromMeta($line->meta);
             if ($period === null) {
                 continue;
             }
             $first = $first === null || $period->start->lt($first) ? $period->start : $first;
-            $dresses += $line->quantity;
+            $items += $line->quantity;
         }
         if ($first === null) {
             return;
@@ -49,7 +49,7 @@ class RentalDeposit implements CalculationStage
 
         $amount = match ($mode) {
             RentalSettings::DEPOSIT_PERCENT => (int) round($state->totals['total'] * min(99, max(1, $this->settings->int('deposit_percent'))) / 100),
-            RentalSettings::DEPOSIT_FIXED => $this->settings->int('deposit_fixed') * $dresses,
+            RentalSettings::DEPOSIT_FIXED => $this->settings->int('deposit_fixed') * $items,
             default => 0,
         };
         $state->deposit = ['amount' => $amount, 'balance_due_at' => $due->toIso8601String(), 'label' => __('commerce-rental::rental.deposit')];

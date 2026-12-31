@@ -77,7 +77,7 @@ class Booking extends Model
                 ->overlapping($period, 0)->orderBy('starts_on')->lockForUpdate()->first(); // with a lock, as Availability::taken()
             if ($clash !== null) {
                 throw ValidationException::withMessages(['starts_on' => __('commerce-rental::rental.block.clash', [
-                    'from' => $clash->starts_on->format('j M'), 'to' => $clash->freeFrom()->subDay()->format('j M Y'),
+                    'from' => $clash->starts_on->translatedFormat('j M'), 'to' => $clash->freeFrom()->subDay()->translatedFormat('j M Y'),
                 ])]);
             }
         });
@@ -94,6 +94,18 @@ class Booking extends Model
     public function save(array $options = []): bool
     {
         return $this->kind === self::BLOCK ? $this->getConnection()->transaction(fn (): bool => parent::save($options)) : parent::save($options);
+    }
+
+    /** The customer's order in a few words: "ORD-1042 · Rina". */
+    public function orderLabel(): string
+    {
+        return implode(' · ', array_filter([$this->order?->displayNumber() ?? '#'.$this->order_id, (string) $this->order?->customer_name]));
+    }
+
+    /** What staff see as its status: stage(), or waiting while its unit isn't there yet (see isWaiting()). */
+    public function status(): string
+    {
+        return $this->isWaiting() ? 'waiting' : $this->stage();
     }
 
     /** Where a customer's rental is: to pick up, out (rented), late (not back after its return day) or returned. */
@@ -152,6 +164,23 @@ class Booking extends Model
     public function scopeLate(Builder $query): void
     {
         $query->where('status', self::ACTIVE)->whereNotNull('picked_up_at')->whereNull('returned_at')->whereDate('ends_on', '<', today()->toDateString());
+    }
+
+    /**
+     * The same bookings as isWaiting(): a late rental's rest days, counted from today, reach their pickup day.
+     *
+     * @param  Builder<Booking>  $query
+     */
+    public function scopeWaiting(Builder $query): void
+    {
+        $query->where('kind', self::ORDER)->whereNull('picked_up_at')->whereNull('returned_at')->whereDate('ends_on', '>=', today()->toDateString())
+            ->where(function (Builder $any): void {
+                $any->whereIn('id', []);
+                foreach (self::query()->late()->distinct()->pluck('buffer_days') as $rest) {
+                    $any->orWhere(fn (Builder $q) => $q->whereIn('unit_id', self::query()->late()->where('buffer_days', $rest)->select('unit_id'))
+                        ->whereDate('starts_on', '<=', today()->addDays($rest)->toDateString()));
+                }
+            });
     }
 
     /**

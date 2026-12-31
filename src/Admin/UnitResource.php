@@ -33,7 +33,7 @@ use Sunrice\CommerceRental\RentalException;
 use Sunrice\CommerceRental\Wording;
 
 /**
- * Rentals → Units: each physical dress, with its code (on its label), the
+ * Rentals → Units: each physical item, with its code (on its label), the
  * variant it is (product and size) and the location that has it.
  */
 final class UnitResource extends Resource
@@ -82,11 +82,11 @@ final class UnitResource extends Resource
     {
         return $form->schema([
             Section::make('Unit')->columns(2)->schema([
-                TextInput::make('code')->required()->maxLength(40)->unique()->help('As on the label sewn in the dress: JKT-GM-0001.'),
+                TextInput::make('code')->required()->maxLength(40)->unique()->help('As on the label on the item: JKT-GM-0001.'),
                 BelongsToSelect::make('variant')->label('Product variant')->required()
                     ->title(fn (Model $v) => $v instanceof Variant ? trim(($v->sku ?? '').' · '.$v->title, ' ·') : '')->searchColumns('sku', 'title'),
                 BelongsToSelect::make('location')->label(Wording::label())->required()->title('name')->onlyOnCreate()
-                    ->help('To move it later, use Move: the move is recorded.'),
+                    ->help('To move it later, use Move in the list: the move is recorded.'),
                 Select::make('condition')->options(self::CONDITIONS)->required()->default('good'),
                 Toggle::make('active')->default(true)->help('Inactive units are never booked.'),
                 Textarea::make('note')->rows(3)->maxLength(1000)->span(2),
@@ -102,7 +102,7 @@ final class UnitResource extends Resource
                 Column::make('variant.sku')->label('SKU'),
                 Column::make('variant.title')->label('Variant'),
                 Column::make('location.name')->label(Wording::label()),
-                Column::make('condition')->badge()->format(fn (?string $c) => self::CONDITIONS[$c ?? ''] ?? (string) $c),
+                Column::make('condition')->badge()->format(fn (?string $c) => __(self::CONDITIONS[$c ?? ''] ?? (string) $c)),
                 Column::make('active')->boolean(),
             ])
             ->filters([
@@ -111,10 +111,10 @@ final class UnitResource extends Resource
                 Filter::make('active')->boolean(),
             ])
             ->actions([
-                Action::make('move')->label('Move to '.Wording::location('en'))
+                Action::make('move')->label('Move')
                     ->form(
-                        Select::make('location')->label('To '.Wording::location('en'))->options(fn () => app(Locations::class)->active()->pluck('name', 'id')->all())->required(),
-                        Textarea::make('note')->label('Why (optional)')->maxLength(500),
+                        Select::make('location')->label(Wording::label())->options(fn () => app(Locations::class)->active()->pluck('name', 'id')->all())->required(),
+                        Textarea::make('note')->label('Reason (optional)')->maxLength(500),
                     )
                     ->handle(function (Model $unit, array $input): string {
                         /** @var Unit $unit */
@@ -133,20 +133,26 @@ final class UnitResource extends Resource
             ->exportable();
     }
 
+    public static function title(Model $record): string
+    {
+        /** @var Unit $record */
+        return $record->code;
+    }
+
     public static function aside(Model $record, Authorizable $user): array
     {
         /** @var Unit $record */
         /** @var Collection<int, Booking> $upcoming */
-        $upcoming = $record->upcoming()->limit(10)->get();
+        $upcoming = $record->upcoming()->with('order')->limit(10)->get();
         /** @var Collection<int, Transfer> $transfers */
         $transfers = $record->transfers()->with(['from', 'to'])->limit(10)->get();
 
         return [
             Card::make('Bookings to come')
                 ->list('Dates', $upcoming->map(fn (Booking $b) => [
-                    'label' => $b->starts_on->format('j M').' – '.$b->ends_on->format('j M Y'),
-                    'meta' => $b->kind === Booking::BLOCK ? 'Blocked'.($b->note ? ": {$b->note}" : '') : 'Order #'.$b->order_id.($b->stage() === 'late' ? ' · '.__('Late') : ''),
-                ]), empty: 'Free.'),
+                    'label' => Wording::days($b->starts_on, $b->ends_on),
+                    'meta' => $b->kind === Booking::BLOCK ? __('Blocked').($b->note ? ": {$b->note}" : '') : $b->orderLabel().($b->stage() === 'late' ? ' · '.__('Late') : ''),
+                ]), empty: 'No bookings to come.'),
             Card::make('Moves')
                 ->list('History', $transfers->map(fn (Transfer $t) => [
                     'label' => ($t->from->name ?? '?').' → '.($t->to->name ?? '?'), 'meta' => $t->note, 'at' => $t->created_at,

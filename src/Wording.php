@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sunrice\CommerceRental;
 
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -25,16 +27,26 @@ final class Wording
         return is_string($term) && trim($term) !== '' ? trim($term) : (string) __('commerce-rental::rental.term', [], $locale);
     }
 
-    /** For the rental screens (in English): "Location", "Branch". */
+    /**
+     * As a label of the rental screens: "Location", "Branch". In English, as
+     * all their labels: the panel says it in the reader's language (a JSON
+     * translation) after its lists are put together.
+     */
     public static function label(): string
     {
         return Str::ucfirst(self::location('en'));
     }
 
-    /** "Locations", "Branches". */
-    public static function pluralLabel(): string
+    /** A stored day as staff read it: "29 Dec 2026", "29 Des 2026". */
+    public static function day(?string $date): string
     {
-        return Str::plural(self::label());
+        return $date === null ? '' : Carbon::parse($date)->translatedFormat('j M Y');
+    }
+
+    /** The first and last day in the current language: "29 Dec – 2 Jan 2027". */
+    public static function days(CarbonInterface $from, CarbonInterface $to): string
+    {
+        return $from->translatedFormat('j M').' – '.$to->translatedFormat('j M Y');
     }
 
     /**

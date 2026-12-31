@@ -58,7 +58,7 @@
 
     <div class="commerce-rental__actions">
         <button type="submit" class="commerce-add__button" data-rental-submit>{{ __('commerce-rental::rental.form.add') }}</button>
-        <button type="submit" name="buy_now" value="1" class="commerce-button commerce-button--secondary">{{ __('commerce-rental::rental.form.buy_now') }}</button>
+        <button type="submit" name="buy_now" value="1" class="commerce-button commerce-button--secondary" data-rental-submit>{{ __('commerce-rental::rental.form.buy_now') }}</button>
     </div>
 </form>
 
@@ -73,26 +73,28 @@
     document.querySelectorAll('[data-commerce-rental]').forEach(function (form) {
         var start = form.querySelector('[data-rental-start]'), end = form.querySelector('[data-rental-end]');
         var place = form.querySelector('[data-rental-location]'), variant = form.querySelector('[data-rental-variant]');
-        var status = form.querySelector('[data-rental-status]'), submit = form.querySelector('[data-rental-submit]');
+        var status = form.querySelector('[data-rental-status]'), buttons = form.querySelectorAll('[data-rental-submit]');
         var timer, last;
+        // Neither button can be used once these days turn out not to be available.
+        function allow(ok) { buttons.forEach(function (button) { button.disabled = !ok; }); }
         function chosenPackage() { var p = form.querySelector('[data-rental-package]:checked'); return p ? p : null; }
         function check() {
             var pkg = chosenPackage(), days = pkg && pkg.dataset.days ? parseInt(pkg.dataset.days, 10) : 0;
             end.readOnly = days > 0;
-            if (start.value && days > 0) { var d = new Date(start.value + 'T00:00:00'); d.setDate(d.getDate() + days - 1); end.value = d.toISOString().slice(0, 10); }
+            if (start.value && days > 0) { var d = new Date(start.value + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + days - 1); end.value = d.toISOString().slice(0, 10); }
             if (start.value) { end.min = start.value; if (end.value && end.value < start.value) { end.value = start.value; } }
-            if (!start.value || !end.value) { status.textContent = t.choose; return; }
+            if (!start.value || !end.value) { status.textContent = t.choose; delete status.dataset.state; last = null; allow(true); return; }
             var url = form.dataset.availability + '?' + new URLSearchParams({ variant: variant.value, start: start.value, end: end.value, package: pkg ? pkg.value : '' });
             last = url;
             fetch(url, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (data) {
                 if (url !== last) { return; }
-                if (data.message) { status.textContent = data.message; status.dataset.state = 'error'; return; }
+                if (data.message) { status.textContent = data.message; status.dataset.state = 'error'; allow(false); return; }
                 var row = (data.locations || []).filter(function (l) { return String(l.id) === place.value; })[0];
                 var name = place.options[place.selectedIndex].text;
                 var ok = row && row.available > 0;
                 status.dataset.state = ok ? 'ok' : 'error';
                 status.textContent = (ok ? fill(t.available, { name: name }) : fill(t.unavailable, { name: name })) + ' · ' + fill(t.price, { days: data.days, price: data.price_formatted });
-                if (submit) { submit.disabled = !ok; }
+                allow(ok);
             }).catch(function () {});
         }
         [start, end, place, variant].concat(Array.prototype.slice.call(form.querySelectorAll('[data-rental-package]'))).forEach(function (el) { el && el.addEventListener('change', function () { clearTimeout(timer); timer = setTimeout(check, 150); }); });

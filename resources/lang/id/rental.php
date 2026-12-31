@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 return [
-    // Sebutan tempat ambil dress (config commerce-rental.location_term bisa mengubahnya).
+    // Sebutan tempat ambil barang (config commerce-rental.location_term bisa mengubahnya).
     'term' => 'lokasi',
     'errors' => [
         'package' => 'Paket sewa ini sudah tidak tersedia.',
         'package_days' => 'Paket ini untuk :days hari.',
-        'dates_missing' => 'Pilih tanggal sewa dan :location untuk setiap dress.',
-        'unavailable' => 'Maaf, dress ini sudah dipesan pada tanggal tersebut. Silakan pilih tanggal atau :location lain.',
+        'dates_missing' => 'Pilih tanggal sewa dan :location untuk setiap barang.',
+        'unavailable' => 'Maaf, barang ini sudah dipesan pada tanggal tersebut. Silakan pilih tanggal atau :location lain.',
         'past' => 'Tanggal sewa sudah lewat.',
         'too_long' => 'Sewa paling lama :days hari.',
         'too_far' => 'Tanggal sewa terlalu jauh ke depan.',
@@ -23,7 +23,7 @@ return [
         'done' => ':code dipindah ke :name.',
     ],
     'location' => ['has_units' => ':Location ini masih punya unit sewa. Pindahkan atau hapus unitnya dulu.'],
-    'unit' => ['has_bookings' => 'Unit ini punya riwayat pesanan. Nonaktifkan atau tandai Pensiun saja.'],
+    'unit' => ['has_bookings' => 'Unit ini punya riwayat pesanan. Nonaktifkan atau ubah kondisinya menjadi Tidak dipakai lagi saja.'],
     'block' => [
         'ends_before' => 'Tanggal selesai sebelum tanggal mulai.',
         'clash' => 'Unit ini sudah terpakai :from – :to.',
@@ -35,7 +35,7 @@ return [
         'regular' => 'Reguler',
         'package_option' => ':name: :days hari, tambah :fee',
         'pricing' => 'Harga untuk :days hari. Lebih dari itu tambah :fee per hari.',
-        'title' => 'Sewa dress ini',
+        'title' => 'Sewa barang ini',
         'size' => 'Ukuran',
         'start' => 'Tanggal ambil',
         'end' => 'Tanggal kembali',
@@ -48,14 +48,16 @@ return [
         'buy_now' => 'Sewa sekarang',
         'rules' => 'Sewa :min–:max hari. Unit dibersihkan setelah dikembalikan sebelum disewakan lagi.',
     ],
-    'conditions' => ['good' => 'baik', 'repair' => 'perlu perbaikan', 'retired' => 'pensiun'],
+    'conditions' => ['good' => 'baik', 'repair' => 'perlu diperbaiki', 'retired' => 'tidak dipakai lagi'],
     'ops' => [
         'not_active' => 'Booking ini sudah tidak aktif.',
-        'already_picked_up' => 'Sudah ditandai diambil.',
-        'already_returned' => 'Sudah ditandai dikembalikan.',
+        'busy' => 'Rekan Anda baru saja mengubah data ini. Cek lagi, lalu coba sekali lagi.',
+        'picked_up' => 'Sudah ditandai diambil.',
+        'already_picked_up' => 'Booking ini sudah ditandai diambil.',
+        'already_returned' => 'Booking ini sudah ditandai dikembalikan.',
         'unpaid' => 'Pesanan belum dibayar (DP pun belum).',
-        'returned' => 'Ditandai dikembalikan.',
-        'returned_clash' => 'Ditandai dikembalikan. Terlambat: masa jeda kini bertabrakan dengan :count booking berikutnya (mulai :date). Ganti unit atau tanggalnya.',
+        'returned' => 'Sudah ditandai dikembalikan.',
+        'returned_clash' => 'Sudah ditandai dikembalikan. Karena terlambat, masa jedanya bentrok dengan :count booking berikutnya (mulai :date). Ganti unit atau tanggal booking itu.',
         'dates_changed' => 'Tanggal diubah. Harga tidak berubah: tagih selisihnya lewat ubah pesanan atau link pembayaran.',
         'timeline_picked_up' => 'Unit :unit diambil pelanggan',
         'timeline_returned' => 'Unit :unit dikembalikan, kondisi :condition',
