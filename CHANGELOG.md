@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Needs Admin `^0.8.33`. After updating, run `php artisan sunrice:assets`.
+
+- The Bookings list uses the same status colours as the calendar and booking page. To pick up is amber,
+  Rented out is green and Returned stays grey. Late and Waiting for unit are red because an overdue
+  return can block the next pickup.
+
 ## 0.2.1 (2026-12-31)
 
 Needs Admin `^0.8.32`. After updating, run `php artisan sunrice:assets`. There are no migrations.
