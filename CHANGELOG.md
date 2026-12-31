@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.2 (2026-12-31)
 
 Needs Admin `^0.8.33`. After updating, run `php artisan sunrice:assets`.
 
