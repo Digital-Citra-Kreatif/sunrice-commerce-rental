@@ -23,11 +23,11 @@ const E = globalThis.Sunrice;
 if (!E) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
 const e = E.modules["react/jsx-runtime"], P = globalThis.Sunrice;
 if (!P) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
-const S = P.modules["@inertiajs/react"], F = globalThis.Sunrice;
-if (!F) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
-const O = F.modules.react, I = globalThis.Sunrice;
+const S = P.modules["@inertiajs/react"], I = globalThis.Sunrice;
 if (!I) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
-const s = I.modules["@imajiner/admin-sdk/ui"], C = { to_pick_up: "warning", out: "success", late: "destructive", waiting: "destructive", returned: "secondary", block: "outline" }, T = (r) => r.props.flash?.error ?? "";
+const O = I.modules.react, F = globalThis.Sunrice;
+if (!F) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
+const s = F.modules["@imajiner/admin-sdk/ui"], C = { to_pick_up: "warning", out: "success", late: "destructive", waiting: "destructive", returned: "secondary", block: "outline" }, T = (r) => r.props.flash?.error ?? "";
 function z({ booking: r, locationLabel: n, stages: a, returnConditions: t, canUpdate: i }) {
   const x = B("rental/bookings"), u = `${x}/${r.id}/actions`;
   s.useBreadcrumbs([{ label: l("Rentals") }, { label: l("Bookings"), href: x }, { label: r.title }]);
@@ -66,7 +66,7 @@ function z({ booking: r, locationLabel: n, stages: a, returnConditions: t, canUp
       /* @__PURE__ */ e.jsx(g, { label: l("Return day"), children: s.formatDate(r.end) }),
       /* @__PURE__ */ e.jsx(g, { label: l("Picked up at"), children: r.pickedUpAt && s.formatDateTime(r.pickedUpAt) }),
       /* @__PURE__ */ e.jsx(g, { label: l("Returned at"), children: r.returnedAt && s.formatDateTime(r.returnedAt) }),
-      r.condition && /* @__PURE__ */ e.jsx(g, { label: l("Condition"), children: r.condition === "good" ? l("Good") : l(t[r.condition] ?? r.condition) }),
+      r.condition && /* @__PURE__ */ e.jsx(g, { label: l("Item condition"), children: r.condition === "good" ? l("Good") : l(t[r.condition] ?? r.condition) }),
       r.note && /* @__PURE__ */ e.jsx(g, { label: l("Note"), children: r.note })
     ] }) }) }),
     p === "returned" && /* @__PURE__ */ e.jsx(q, { url: `${u}/returned`, conditions: t, onClose: () => f(null) }),
