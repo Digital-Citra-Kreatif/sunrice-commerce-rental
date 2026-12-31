@@ -176,3 +176,26 @@ it('finds the bookings that wait for a late unit, and leaves them out of the one
     Booking::query()->late()->update(['returned_at' => now()]);
     expect(Booking::query()->waiting()->count())->toBe(0);
 });
+
+it('colours booking statuses independently of their translated labels', function () {
+    config(['sunrice-admin.locale' => 'id']);
+    actingAsSuperAdmin();
+    lateRental($this->unit, daysLate: 10, rest: 0)->update(['returned_at' => today()->subDays(10)]);
+    $other = Unit::query()->create(['variant_id' => $this->variant->id, 'location_id' => $this->unit->location_id, 'code' => 'JKT-GM-0002']);
+    lateRental($other, daysLate: 0, rest: 0);
+    lateRental($this->unit, daysLate: 3, rest: 1);
+    foreach ([1, 5] as $day) {
+        Booking::query()->create(['unit_id' => $this->unit->id, 'kind' => Booking::ORDER, 'status' => Booking::ACTIVE,
+            'starts_on' => today()->addDays($day), 'ends_on' => today()->addDays($day + 1), 'available_from' => today()->addDays($day + 2)]);
+    }
+
+    $rows = $this->get('/admin/rental/bookings')->assertOk()->viewData('page')['props']['rows']['data'];
+
+    expect(collect($rows)->pluck('badges.stage', 'cells.stage')->all())->toBe([
+        'Dikembalikan' => null,
+        'Terlambat' => 'destructive',
+        'Sedang disewa' => 'success',
+        'Menunggu unit' => 'destructive',
+        'Belum diambil' => 'warning',
+    ]);
+});
