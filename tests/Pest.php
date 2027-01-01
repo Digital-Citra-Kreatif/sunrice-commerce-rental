@@ -67,7 +67,7 @@ function rentalStore(int $jakartaUnits = 2): Variant
 }
 
 /** Publishes a product entry with these variants, through Sunrice's own actions. */
-function publishDress(string $title, array $variants): void
+function publishDress(string $title, array $variants, array $options = []): void
 {
     $collection = Collection::query()->where('handle', 'products')->first();
     if ($collection === null) {
@@ -75,7 +75,11 @@ function publishDress(string $title, array $variants): void
         Blueprint::query()->firstOrCreate(['handle' => 'product'], ['title' => 'Product', 'fields' => $definition['fields']]);
         $collection = Collection::query()->create(['handle' => 'products', 'title' => 'Products', 'blueprint' => 'product', 'route' => '/products/{slug}']);
     }
-    $translation = app(CreateEntry::class)->handle($collection, ['title' => $title, 'slug' => Str::slug($title), 'data' => ['product' => ['variants' => $variants]]]);
+    $product = ['variants' => $variants];
+    if ($options !== []) {
+        $product += ['type' => 'variable', 'options' => $options];
+    }
+    $translation = app(CreateEntry::class)->handle($collection, ['title' => $title, 'slug' => Str::slug($title), 'data' => ['product' => $product]]);
     app(PublishEntry::class)->handle($translation->fresh());
 }
 

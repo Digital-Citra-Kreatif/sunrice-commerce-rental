@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Product pages show date booking for the selected rental and the ordinary cart for sale variants.
+  Rentals with no active units show an unavailable message. See [product pages](docs/storefront.md)
+  for how to update a custom theme that uses the booking slot.
+
 ## 0.2.3 (2026-12-31)
 
 After updating, run `php artisan sunrice:assets`.

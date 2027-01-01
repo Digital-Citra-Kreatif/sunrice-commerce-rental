@@ -56,9 +56,10 @@ final class BookingForm
         return $product !== null ? self::forProduct($product) : null;
     }
 
-    public static function forProduct(Product $product): ?self
+    public static function forProduct(Product $product, ?int $variantId = null): ?self
     {
         $variants = Variant::query()->where('product_id', $product->id)->where('active', true)
+            ->when($variantId !== null, fn ($query) => $query->whereKey($variantId))
             ->whereIn('id', Unit::query()->where('active', true)->select('variant_id'))->orderBy('position')->get();
         if ($variants->isEmpty() || ! Route::has('commerce-rental.cart.add')) {
             return null;

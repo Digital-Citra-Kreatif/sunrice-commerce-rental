@@ -8,6 +8,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\View;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 use Sunrice\Commerce\Facades\Commerce;
@@ -74,8 +75,10 @@ class RentalServiceProvider extends PackageServiceProvider
             ? app(Availability::class)->whereFree($products, RentalPeriod::make((string) $value['from'], (string) $value['to'], (int) $value['location']))
             : null);
         Commerce::describeLinesUsing(fn (array $meta): array => app(LineDescriber::class)($meta));
-        // The booking form on the product page of a rental (a theme can place <x-commerce-rental::booking> itself instead).
-        Commerce::registerStorefrontSlot('product.before_add_to_cart', 'commerce-rental::slot', 'rental');
+        // An additive slot would leave the ordinary cart form in place. Compose the buying block instead.
+        View::composer(['commerce::storefront.partials.buy', 'commerce.partials.buy'], RentalProductView::class);
+        View::composer(['commerce::storefront.partials.variant-picker', 'commerce.partials.variant-picker'], RentalProductView::class.'@picker');
+        View::composer(['commerce::storefront.partials.stock', 'commerce.partials.stock'], RentalProductView::class.'@stock');
         Commerce::registerStorefrontSlot('order.after_summary', 'commerce-rental::order-locations', 'rental');
         $this->loadRoutesFrom(__DIR__.'/../routes/storefront.php');
         Commerce::registerEmail(new EmailDefinition(Reminders::PICKUP, 'Rental pickup reminder', feature: 'rental', lang: 'commerce-rental::emails.pickup',
