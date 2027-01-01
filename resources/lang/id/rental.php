@@ -31,6 +31,9 @@ return [
     'line' => ':from – :to (:days hari) · :Location :name',
     'line_one_day' => ':from (1 hari) · :Location :name',
     'form' => [
+        'rent' => 'Sewa',
+        'buy' => 'Beli',
+        'not_rentable' => 'Barang ini belum tersedia untuk disewa.',
         'package' => 'Jenis sewa',
         'regular' => 'Reguler',
         'package_option' => ':name: :days hari, tambah :fee',

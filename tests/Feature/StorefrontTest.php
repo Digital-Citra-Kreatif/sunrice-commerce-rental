@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Cart\Models\CartItem;
 use Sunrice\Commerce\Catalog\Models\Variant;
@@ -113,4 +115,72 @@ it('filters the catalog to dresses free on some days, at a location', function (
         ->and($count(['rent_from' => period(30)->start->toDateString(), 'rent_to' => period(30)->end->toDateString()]))->toBe(2)
         ->and($count(['rent_from' => period(30)->start->toDateString(), 'rent_to' => period(30)->end->toDateString(), 'rent_branch' => $this->jkt->id]))->toBe(1)
         ->and($count(['rent_from' => 'nonsense']))->toBe(2);
+});
+
+it('only offers dates for a rental and no purchase when its units are inactive', function () {
+    $this->get('/products/gaun-merah')->assertOk()->assertSee('data-commerce-rental', false)->assertDontSee('data-commerce-add ', false);
+
+    Unit::query()->update(['active' => false]);
+    $this->get('/products/gaun-merah')->assertOk()->assertDontSee('data-commerce-rental', false)
+        ->assertDontSee('data-commerce-add ', false)->assertDontSee('data-commerce-stock ', false)->assertSee(__('commerce-rental::rental.form.not_rentable'));
+});
+
+function mixedDress(): array
+{
+    publishDress('Gaun Biru', [
+        ['id' => 'sale', 'sku' => 'SALE', 'price' => 350000, 'track_stock' => false, 'options' => ['size' => 's']],
+        ['id' => 'rent', 'sku' => 'RENT', 'price' => 100000, 'track_stock' => false, 'options' => ['size' => 'm']],
+        ['id' => 'off', 'sku' => 'OFF', 'price' => 100000, 'track_stock' => false, 'options' => ['size' => 'l']],
+    ], [['id' => 'size', 'name' => 'Ukuran', 'values' => [['id' => 's', 'label' => 'S'], ['id' => 'm', 'label' => 'M'], ['id' => 'l', 'label' => 'L']]]]);
+    $ids = Variant::query()->pluck('id', 'sku');
+    foreach (['RENT', 'OFF'] as $sku) {
+        Unit::query()->create(['variant_id' => $ids[$sku], 'location_id' => location('JKT')->id, 'code' => $sku, 'active' => $sku === 'RENT']);
+    }
+
+    return $ids->all();
+}
+
+it('books the rental variant restored after a validation error', function () {
+    $ids = mixedDress();
+    $this->withSession([
+        '_old_input' => ['variant' => $ids['RENT']],
+        'errors' => (new ViewErrorBag)->put('default', new MessageBag(['variant' => ['Invalid']])),
+    ])->get('/products/gaun-biru?variant=sale')->assertOk()
+        ->assertDontSee('data-commerce-add ', false)->assertSee('value="'.$ids['RENT'].'" data-rental-variant', false);
+
+    $dates = period(5);
+    addRental(['variant' => $ids['RENT'], 'location' => $this->jkt->id, 'start' => $dates->start->toDateString(), 'end' => $dates->end->toDateString()])
+        ->assertSessionHas('commerce.success');
+    $line = CartItem::query()->sole();
+    expect($line->variant_id)->toBe($ids['RENT'])->and($line->meta)->toBe($dates->toMeta());
+});
+
+it('follows the selected variant from sale to rental and back', function () {
+    $ids = mixedDress();
+    $url = '/products/gaun-biru';
+    $this->get($url)->assertOk()->assertSee('data-commerce-add ', false)->assertDontSee('data-commerce-rental', false)
+        ->assertSee('?variant=rent', false)->assertDontSee('name="options[', false);
+    $this->get($url.'?variant=rent')->assertOk()->assertDontSee('data-commerce-add ', false)
+        ->assertSee('value="'.$ids['RENT'].'" data-rental-variant', false)->assertSee('?variant=sale', false);
+    $this->get($url.'?variant=off')->assertOk()->assertDontSee('data-commerce-add ', false)
+        ->assertDontSee('data-commerce-rental', false)->assertSee(__('commerce-rental::rental.form.not_rentable'));
+    $this->get($url.'?variant=sale')->assertOk()->assertSee('value="'.$ids['SALE'].'" data-commerce-variant', false)
+        ->assertDontSee('data-commerce-rental', false);
+
+    $this->post('/cart/items', ['variant' => $ids['SALE'], 'quantity' => 1])->assertSessionHasNoErrors();
+    $cart = Cart::query()->sole();
+    $this->withCookie('commerce_cart', $cart->token);
+    expect(placeRental($cart)->items->sole()->variant_id)->toBe($ids['SALE']);
+});
+
+it('keeps the ordinary cart for products without units', function () {
+    publishDress('Topi', [['id' => 'hat', 'sku' => 'HAT', 'price' => 50000, 'track_stock' => false]]);
+    $this->get('/products/topi')->assertOk()->assertSee('data-commerce-add ', false)
+        ->assertDontSee('data-commerce-rental', false);
+
+    $hat = Variant::query()->where('sku', 'HAT')->firstOrFail();
+    $this->post('/cart/items', ['variant' => $hat->id, 'quantity' => 1])->assertSessionHasNoErrors();
+    $cart = Cart::query()->sole();
+    $this->withCookie('commerce_cart', $cart->token);
+    expect(placeRental($cart)->subtotal)->toBe(50000);
 });

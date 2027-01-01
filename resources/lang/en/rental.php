@@ -31,6 +31,9 @@ return [
     'line' => ':from – :to (:days days) · :Location: :name',
     'line_one_day' => ':from (1 day) · :Location: :name',
     'form' => [
+        'rent' => 'Rent',
+        'buy' => 'Buy',
+        'not_rentable' => 'This item is currently unavailable for rent.',
         'package' => 'Rental',
         'regular' => 'Regular',
         'package_option' => ':name: :days days, :fee more',
