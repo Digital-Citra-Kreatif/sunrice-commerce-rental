@@ -1,10 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.2.4 (2027-01-01)
 
 - Product pages show date booking for the selected rental and the ordinary cart for sale variants.
-  Rentals with no active units show an unavailable message. See [product pages](docs/storefront.md)
-  for how to update a custom theme that uses the booking slot.
+  Rentals with no active units show an unavailable message. On products with rental units, choosing
+  a variant reloads the page so the price and form follow the selection even without JavaScript.
+- **Custom themes:** Rental now renders inside `<x-commerce::product>`. If your theme relied on
+  `product.before_add_to_cart` alone, use the product component or render the booking form explicitly.
+  See [product pages](docs/storefront.md) for the migration steps.
 
 ## 0.2.3 (2026-12-31)
 
